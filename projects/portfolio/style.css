@@ -115,7 +115,12 @@ ul { list-style: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; }
 .about-text p + p { margin-top: 12px; }
 .skill-group { font-size: 0.95rem; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
-.chips + .skill-group { margin-top: 28px; }
+.chips + .skill-group, .skill-table + .skill-group { margin-top: 32px; }
+.skill-table { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.skill-row { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.skill-row dt { font-weight: 600; font-size: 0.95rem; }
+.skill-row .chips { gap: 8px; }
+.skill-row .chips li { padding: 5px 12px; font-size: 0.88rem; }
 .chips li { padding: 8px 16px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 0.95rem; }
 .chips-soft li { background: transparent; border: 1px dashed var(--accent); }
 
@@ -157,4 +162,5 @@ ul { list-style: none; }
   .hero { padding-top: 64px; padding-bottom: 48px; }
   .about-grid, .cards { grid-template-columns: 1fr; }
   .br-pc { display: none; }
+  .skill-row { grid-template-columns: 1fr; gap: 8px; }
 }
