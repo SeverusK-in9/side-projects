@@ -113,7 +113,11 @@ ul { list-style: none; }
 
 /* ===== 기술 ===== */
 .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.about-text p + p { margin-top: 12px; }
+.skill-group { font-size: 0.95rem; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
+.chips + .skill-group { margin-top: 28px; }
 .chips li { padding: 8px 16px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 0.95rem; }
+.chips-soft li { background: transparent; border: 1px dashed var(--accent); }
 
 /* ===== 프로젝트 카드 ===== */
 .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
@@ -152,4 +156,5 @@ ul { list-style: none; }
   .icon-btn { margin-left: auto; }
   .hero { padding-top: 64px; padding-bottom: 48px; }
   .about-grid, .cards { grid-template-columns: 1fr; }
+  .br-pc { display: none; }
 }
