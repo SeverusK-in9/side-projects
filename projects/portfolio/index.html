@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SeverusK | 포트폴리오</title>
+  <meta name="description" content="SeverusK의 개인 포트폴리오와 사이드 프로젝트 모음">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // 페이지가 그려지기 전에 저장된 테마를 적용해서 깜빡임을 막아요.
+    try {
+      var saved = localStorage.getItem('theme');
+      if (saved) document.documentElement.dataset.theme = saved;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="#top" class="logo">SeverusK</a>
+      <nav class="nav-links">
+        <a href="#about">소개</a>
+        <a href="#skills">기술</a>
+        <a href="#projects">프로젝트</a>
+        <a href="#contact">연락</a>
+      </nav>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="테마 바꾸기">
+        <span class="icon-sun" aria-hidden="true">☀</span>
+        <span class="icon-moon" aria-hidden="true">☾</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ===== 첫 화면 ===== -->
+    <section class="hero container">
+      <p class="eyebrow">안녕하세요 👋</p>
+      <h1>만들면서 배우는<br><span class="accent">개발자 SeverusK</span>입니다.</h1>
+      <p class="lead">
+        궁금한 건 직접 만들어보며 익히고 있어요.<br>
+        이곳에 사이드 프로젝트를 하나씩 쌓아가고 있습니다.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#projects">프로젝트 보기</a>
+        <a class="btn btn-ghost" href="https://github.com/SeverusK-in9" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </section>
+
+    <!-- ===== 소개 ===== -->
+    <section id="about" class="section container reveal">
+      <h2 class="section-title"><span>01</span> 소개</h2>
+      <div class="about-grid">
+        <p>
+          여기에 자기소개를 적어주세요. 어떤 일을 하고 있는지, 무엇에 관심이 있는지,
+          앞으로 어떤 걸 만들어보고 싶은지 두세 문장이면 충분해요.
+        </p>
+        <ul class="facts">
+          <li><strong>관심 분야</strong><span>웹 개발</span></li>
+          <li><strong>지금 공부 중</strong><span>HTML · CSS · JavaScript</span></li>
+          <li><strong>목표</strong><span>매달 사이드 프로젝트 하나</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===== 기술 ===== -->
+    <section id="skills" class="section container reveal">
+      <h2 class="section-title"><span>02</span> 기술</h2>
+      <ul class="chips">
+        <li>HTML</li>
+        <li>CSS</li>
+        <li>JavaScript</li>
+        <li>Git</li>
+        <li>GitHub</li>
+        <li>VS Code</li>
+      </ul>
+    </section>
+
+    <!-- ===== 프로젝트 ===== -->
+    <section id="projects" class="section container reveal">
+      <h2 class="section-title"><span>03</span> 프로젝트</h2>
+      <div class="cards">
+        <article class="card">
+          <div class="card-top">
+            <h3>포트폴리오</h3>
+            <span class="badge badge-live">진행 중</span>
+          </div>
+          <p>지금 보고 계신 이 페이지예요. HTML, CSS, JavaScript만으로 만들었어요.</p>
+          <ul class="tags"><li>HTML</li><li>CSS</li><li>JS</li></ul>
+          <a class="card-link" href="https://github.com/SeverusK-in9/side-projects/tree/main/projects/portfolio" target="_blank" rel="noopener">코드 보기 →</a>
+        </article>
+
+        <article class="card card-empty">
+          <div class="card-top">
+            <h3>다음 프로젝트</h3>
+            <span class="badge">준비 중</span>
+          </div>
+          <p>새로운 사이드 프로젝트가 이 자리에 추가될 예정이에요.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== 연락 ===== -->
+    <section id="contact" class="section container reveal">
+      <h2 class="section-title"><span>04</span> 연락</h2>
+      <p class="contact-text">함께 이야기 나누고 싶다면 GitHub에서 찾아주세요.</p>
+      <a class="btn btn-primary" href="https://github.com/SeverusK-in9" target="_blank" rel="noopener">github.com/SeverusK-in9</a>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p>© <span id="year"></span> SeverusK · 직접 만든 페이지</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

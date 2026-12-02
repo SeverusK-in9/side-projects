@@ -15,4 +15,4 @@ side-projects/
 
 | 프로젝트 | 설명 | 스택 | 상태 |
 |---|---|---|---|
-| _(준비 중)_ | | | |
+| [portfolio](projects/portfolio) | 개인 포트폴리오 페이지 ([바로 보기](https://severusk-in9.github.io/side-projects/)) | HTML · CSS · JS | 진행 중 |
