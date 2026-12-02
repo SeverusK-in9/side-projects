@@ -1,0 +1,47 @@
+# ===== 비밀 정보 (절대 올리지 않기) =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials.json
+
+# ===== OS =====
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ===== 에디터 / IDE =====
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.iml
+*.swp
+
+# ===== Node / 웹 =====
+node_modules/
+dist/
+build/
+.next/
+.cache/
+npm-debug.log*
+yarn-error.log*
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# ===== Java / Kotlin =====
+target/
+out/
+.gradle/
+*.class
+
+# ===== 기타 =====
+*.log
+coverage/
