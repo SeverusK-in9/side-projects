@@ -111,6 +111,23 @@ ul { list-style: none; }
 .facts li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
 .facts strong { color: var(--text); font-weight: 600; }
 
+/* ===== 경력 ===== */
+.exp {
+  padding: 28px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--line);
+}
+.exp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.exp-head h3 { font-size: 1.15rem; line-height: 1.5; }
+.exp-role { color: var(--accent); font-weight: 600; font-size: 0.95rem; margin-top: 4px; }
+.exp-period { color: var(--muted); font-size: 0.9rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.exp-summary { color: var(--muted); margin-top: 16px; }
+.exp-tags { margin-top: 16px; }
+.exp-groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px 32px; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+.exp-group h4 { font-size: 0.95rem; margin-bottom: 8px; }
+.exp-group li { position: relative; padding-left: 14px; color: var(--muted); font-size: 0.95rem; }
+.exp-group li + li { margin-top: 4px; }
+.exp-group li::before { content: ""; position: absolute; left: 0; top: 0.75em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
 /* ===== 기술 ===== */
 .chips { display: flex; flex-wrap: wrap; gap: 10px; }
 .about-text p + p { margin-top: 12px; }
@@ -163,4 +180,7 @@ ul { list-style: none; }
   .about-grid, .cards { grid-template-columns: 1fr; }
   .br-pc { display: none; }
   .skill-row { grid-template-columns: 1fr; gap: 8px; }
+  .exp { padding: 20px; }
+  .exp-head { flex-direction: column; gap: 4px; }
+  .exp-groups { grid-template-columns: 1fr; }
 }
