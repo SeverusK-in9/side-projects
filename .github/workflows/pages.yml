@@ -1,0 +1,61 @@
+# main 브랜치에 push하면 사이트 전체를 빌드해서 GitHub Pages에 배포해요.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # Actions 탭에서 수동으로도 실행할 수 있어요.
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 배포가 겹치면 먼저 시작한 배포를 끝까지 진행해요.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: projects/budget/package-lock.json
+
+      # 가계부(React) 빌드
+      - name: Build budget
+        working-directory: projects/budget
+        run: |
+          npm ci
+          npm run build
+
+      # 배포할 파일을 _site 폴더에 모아요.
+      # 새 프로젝트를 추가하면 여기에 한 줄씩 추가하면 돼요.
+      - name: Assemble site
+        run: |
+          mkdir -p _site/projects
+          cp index.html _site/
+          cp -r projects/portfolio _site/projects/portfolio
+          cp -r projects/budget/dist _site/projects/budget
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
