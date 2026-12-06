@@ -3,7 +3,7 @@ import { formatWon } from '../utils/format.js'
 // 내역 목록
 export default function TransactionList({ transactions, onDelete }) {
   if (transactions.length === 0) {
-    return <section className="card empty">아직 내역이 없어요. 위에서 첫 내역을 추가해보세요.</section>
+    return <section className="card empty">이 달에는 내역이 없어요. 위에서 추가해보세요.</section>
   }
 
   // 최신 날짜가 위로 오게 정렬해요. 원본 배열은 건드리지 않으려고 복사본을 정렬해요.

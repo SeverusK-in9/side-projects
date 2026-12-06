@@ -7,6 +7,31 @@
   flex-direction: column;
   gap: 16px;
 }
+.layout,
+.layout-side,
+.layout-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ===== 넓은 화면 (PC): 2단 ===== */
+@media (min-width: 960px) {
+  .app {
+    max-width: 1080px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    align-items: start;
+  }
+  /* 목록을 스크롤해도 왼쪽 입력·차트는 화면에 붙어 있어요. */
+  .layout-side {
+    position: sticky;
+    top: 16px;
+  }
+}
+
 .app-header h1 {
   font-size: 1.75rem;
   letter-spacing: -0.02em;
@@ -27,11 +52,88 @@
   color: var(--expense);
 }
 
+/* ===== 달 이동 ===== */
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.month-nav h2 {
+  font-size: 1.2rem;
+  min-width: 8.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.month-nav button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 999px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 12px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.month-nav button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.month-nav .month-today {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+/* ===== 카테고리별 지출 차트 ===== */
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+.chart-row {
+  display: grid;
+  grid-template-columns: 84px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+.chart-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chart-track {
+  height: 12px;
+}
+.chart-bar {
+  height: 100%;
+  min-width: 4px;
+  background: var(--accent);
+  border-radius: 0 4px 4px 0;
+}
+.chart-value {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  min-width: 7.5em;
+}
+.chart-value small {
+  color: var(--muted);
+  margin-left: 4px;
+}
+.empty-text {
+  color: var(--muted);
+}
+
 /* ===== 합계 ===== */
 .summary {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
+}
+.summary-balance {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 .summary-item {
   background: var(--surface);
@@ -190,6 +292,7 @@
     padding-top: 24px;
   }
   .summary {
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
   }
   .summary-item {
@@ -208,5 +311,12 @@
   .item-date {
     grid-column: 1;
     grid-row: 2;
+  }
+  .chart-row {
+    grid-template-columns: 64px 1fr auto;
+    gap: 8px;
+  }
+  .chart-value {
+    min-width: 0;
   }
 }
