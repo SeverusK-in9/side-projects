@@ -1,0 +1,212 @@
+/* ===== 전체 레이아웃 ===== */
+.app {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 16px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.app-header h1 {
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+.app-header p {
+  color: var(--muted);
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.income {
+  color: var(--income);
+}
+.expense {
+  color: var(--expense);
+}
+
+/* ===== 합계 ===== */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.summary-item {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.summary-item span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.summary-item strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== 입력 폼 ===== */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.type-toggle {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.type-toggle button {
+  border: 0;
+  background: transparent;
+  padding: 6px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+}
+.type-toggle button.active {
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+.type-toggle button.active.expense {
+  color: var(--expense);
+}
+.type-toggle button.active.income {
+  color: var(--income);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.form-grid input,
+.form-grid select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+}
+.form-grid input:focus,
+.form-grid select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.btn-primary {
+  border: 0;
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-primary:hover {
+  opacity: 0.9;
+}
+
+/* ===== 내역 목록 ===== */
+.list-title {
+  font-size: 1.05rem;
+  margin-bottom: 8px;
+}
+.list-title span {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+.list-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.item-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.item-category {
+  font-weight: 600;
+}
+.item-memo {
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.item-amount {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.item-delete {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.item-delete:hover {
+  background: var(--bg);
+  color: var(--expense);
+}
+.empty {
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ===== 휴대폰 화면 ===== */
+@media (max-width: 560px) {
+  .app {
+    padding-top: 24px;
+  }
+  .summary {
+    gap: 8px;
+  }
+  .summary-item {
+    padding: 12px;
+  }
+  .summary-item strong {
+    font-size: 0.95rem;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .list-item {
+    grid-template-columns: 1fr auto auto;
+    gap: 4px 12px;
+  }
+  .item-date {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
