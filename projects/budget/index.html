@@ -2,9 +2,20 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>가계부</title>
+    <meta name="description" content="수입과 지출을 기록하는 가계부" />
+
+    <!-- 브라우저 탭 아이콘 -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- PWA: 홈 화면에 추가했을 때의 이름, 아이콘, 색상 -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#4f46e5" />
+
+    <!-- 아이폰(사파리)은 매니페스트 대신 아래 태그를 읽어요. -->
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="가계부" />
   </head>
   <body>
     <div id="root"></div>
