@@ -257,6 +257,35 @@
   opacity: 0.9;
 }
 
+/* 수정 모드 */
+.form-editing {
+  border-color: var(--accent);
+}
+.form-mode {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.form-actions {
+  display: flex;
+  gap: 8px;
+}
+.form-actions .btn-primary {
+  flex: 1;
+}
+.btn-ghost {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 18px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-ghost:hover {
+  background: var(--bg);
+}
+
 /* ===== 내역 목록 ===== */
 .list-title {
   font-size: 1.05rem;
@@ -299,7 +328,11 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.item-delete {
+.item-actions {
+  display: flex;
+  gap: 2px;
+}
+.item-btn {
   border: 0;
   background: transparent;
   color: var(--muted);
@@ -308,13 +341,80 @@
   border-radius: 50%;
   cursor: pointer;
 }
+.item-edit:hover {
+  background: var(--bg);
+  color: var(--accent);
+}
 .item-delete:hover {
   background: var(--bg);
   color: var(--expense);
 }
+/* 수정 중인 항목 강조 */
+.list-item.is-editing {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  margin: 0 -12px;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: 10px;
+}
 .empty {
   color: var(--muted);
   text-align: center;
+  padding: 16px 0 4px;
+}
+
+/* ===== 검색 ===== */
+.list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+.list-head .list-title {
+  margin-bottom: 0;
+}
+.search {
+  position: relative;
+  flex: 0 1 280px;
+}
+.search input {
+  width: 100%;
+  padding: 8px 32px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+}
+.search input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+/* 브라우저 기본 지우기(x) 버튼은 숨기고 직접 만든 버튼을 써요. */
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.search-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.search-clear:hover {
+  background: var(--line);
+}
+.search-sum {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-bottom: 8px;
 }
 
 /* ===== 휴대폰 화면 ===== */
@@ -334,6 +434,9 @@
   }
   .form-grid {
     grid-template-columns: 1fr;
+  }
+  .search {
+    flex-basis: 100%;
   }
   .list-item {
     grid-template-columns: 1fr auto auto;

@@ -26,11 +26,28 @@ public class TransactionService {
         return TransactionResponse.from(saved);
     }
 
+    /**
+     * 수정: 조회한 엔티티의 값만 바꾸고 save()는 부르지 않아요.
+     * MyBatis라면 UPDATE 쿼리를 직접 썼겠지만, JPA는 트랜잭션이 끝날 때
+     * 처음 조회한 값과 비교해서 바뀐 컬럼으로 UPDATE를 알아서 실행해요. (변경 감지, dirty checking)
+     */
+    @Transactional
+    public TransactionResponse update(Long id, TransactionRequest request) {
+        Transaction transaction = repository.findById(id)
+                .orElseThrow(() -> notFound(id));
+        request.applyTo(transaction);
+        return TransactionResponse.from(transaction);
+    }
+
     @Transactional
     public void delete(Long id) {
         if (!repository.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "내역을 찾을 수 없어요: " + id);
+            throw notFound(id);
         }
         repository.deleteById(id);
+    }
+
+    private ResponseStatusException notFound(Long id) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "내역을 찾을 수 없어요: " + id);
     }
 }

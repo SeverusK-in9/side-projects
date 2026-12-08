@@ -24,8 +24,24 @@ export function formatMonth(month) {
   return `${year}년 ${Number(mon)}월`
 }
 
-// 구분(수입/지출)마다 고를 수 있는 분류
+// 구분(수입/지출)마다 기본으로 고를 수 있는 분류
 export const CATEGORIES = {
   expense: ['식비', '카페·간식', '교통', '쇼핑', '주거·통신', '의료', '문화·여가', '기타'],
   income: ['급여', '부수입', '용돈', '기타'],
+}
+
+// 기본 분류 + 내역에서 직접 입력해 쓴 분류를 합친 목록을 만들어요.
+// 직접 만든 분류는 가나다순으로 '기타' 바로 앞에 넣어요.
+export function buildCategories(transactions) {
+  const result = {}
+  for (const type of ['expense', 'income']) {
+    const base = CATEGORIES[type]
+    const used = transactions.filter((t) => t.type === type).map((t) => t.category)
+    // Set은 중복을 없애줘요. (Java의 HashSet과 같아요)
+    const custom = [...new Set(used)]
+      .filter((c) => !base.includes(c))
+      .sort((a, b) => a.localeCompare(b, 'ko'))
+    result[type] = [...base.filter((c) => c !== '기타'), ...custom, '기타']
+  }
+  return result
 }

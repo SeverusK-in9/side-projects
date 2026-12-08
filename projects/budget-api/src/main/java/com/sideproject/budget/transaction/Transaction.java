@@ -56,4 +56,16 @@ public class Transaction {
         this.amount = amount;
         this.memo = memo;
     }
+
+    /**
+     * 내역 수정. setter를 열어두는 대신 "수정"이라는 의미가 있는 메서드 하나로 바꿔요.
+     * 트랜잭션 안에서 필드만 바꾸면, 끝날 때 JPA가 바뀐 걸 알아채고 UPDATE를 실행해요. (변경 감지)
+     */
+    public void update(LocalDate date, TransactionType type, String category, Long amount, String memo) {
+        this.date = date;
+        this.type = type;
+        this.category = category;
+        this.amount = amount;
+        this.memo = memo;
+    }
 }

@@ -5,7 +5,7 @@ import MonthNav from './components/MonthNav.jsx'
 import Summary from './components/Summary.jsx'
 import TransactionForm from './components/TransactionForm.jsx'
 import TransactionList from './components/TransactionList.jsx'
-import { today } from './utils/format.js'
+import { buildCategories, today } from './utils/format.js'
 import './App.css'
 
 function App() {
@@ -23,6 +23,12 @@ function App() {
 
   // 지금 보고 있는 달 ("2026-12" 형태). 처음엔 이번 달로 시작해요.
   const [month, setMonth] = useState(() => today().slice(0, 7))
+
+  // 수정 중인 내역 (없으면 null → 폼은 "추가 모드")
+  const [editing, setEditing] = useState(null)
+
+  // 검색어. 비어 있으면 선택한 달의 내역, 입력하면 전체 기간에서 검색해요.
+  const [query, setQuery] = useState('')
 
   // 화면이 처음 뜰 때(그리고 다시 시도할 때) 내역을 불러와요.
   // jQuery의 $(document).ready(() => $.ajax(...)) 와 같은 자리예요.
@@ -66,11 +72,27 @@ function App() {
     }
   }
 
+  // 내역 수정: 저장소에서 바꾼 다음, 목록에서 같은 id인 항목만 새 값으로 바꿔 끼워요.
+  async function updateTransaction(item) {
+    try {
+      const saved = await transactionStore.update(editing.id, item)
+      setTransactions((prev) => prev.map((t) => (t.id === saved.id ? saved : t)))
+      setMonth(item.date.slice(0, 7))
+      setEditing(null) // 수정이 끝나면 폼을 다시 "추가 모드"로
+      setError('')
+      return true
+    } catch (e) {
+      setError(`수정하지 못했어요. ${e.message}`)
+      return false
+    }
+  }
+
   // 내역 삭제: 저장소에서 지운 다음 화면 목록에서도 빼요.
   async function deleteTransaction(id) {
     try {
       await transactionStore.remove(id)
       setTransactions((prev) => prev.filter((t) => t.id !== id))
+      if (editing?.id === id) setEditing(null) // 수정 중이던 내역을 지우면 수정도 취소
       setError('')
     } catch (e) {
       setError(`삭제하지 못했어요. ${e.message}`)
@@ -79,6 +101,16 @@ function App() {
 
   // 선택한 달의 내역만 골라내요. 따로 저장하지 않고 그릴 때마다 계산해요.
   const monthly = transactions.filter((t) => t.date.startsWith(month))
+
+  // 목록에 보여줄 내역: 검색어가 있으면 전체 기간에서 분류·메모에 검색어가 들어간 것만 골라요.
+  // SQL의 WHERE category LIKE '%검색어%' OR memo LIKE '%검색어%' 와 같은 일을 화면에서 해요.
+  const keyword = query.trim().toLowerCase()
+  const listed = keyword
+    ? transactions.filter((t) => `${t.category} ${t.memo}`.toLowerCase().includes(keyword))
+    : monthly
+
+  // 분류 목록: 기본 분류 + 직접 입력해서 쓴 분류
+  const categories = buildCategories(transactions)
 
   // 이월 금액: 선택한 달 "이전"의 모든 수입 - 모든 지출
   // "2026-11" < "2026-12" 처럼 "연-월" 문자열은 크기 비교로 앞뒤를 알 수 있어요.
@@ -119,11 +151,25 @@ function App() {
           {/* 넓은 화면에서는 왼쪽(입력·차트) / 오른쪽(목록) 2단, 좁은 화면에서는 1단으로 보여줘요. */}
           <div className="layout">
             <div className="layout-side">
-              <TransactionForm onAdd={addTransaction} />
+              {/* key가 바뀌면 React는 폼을 새로 만들어요. 수정할 내역이 바뀔 때마다 입력칸을 그 값으로 채우는 방법이에요. */}
+              <TransactionForm
+                key={editing ? editing.id : 'new'}
+                editing={editing}
+                categories={categories}
+                onSubmit={editing ? updateTransaction : addTransaction}
+                onCancel={() => setEditing(null)}
+              />
               <CategoryChart transactions={monthly} />
             </div>
             <div className="layout-main">
-              <TransactionList transactions={monthly} onDelete={deleteTransaction} />
+              <TransactionList
+                transactions={listed}
+                query={query}
+                onQueryChange={setQuery}
+                editingId={editing?.id}
+                onEdit={setEditing}
+                onDelete={deleteTransaction}
+              />
             </div>
           </div>
         </>

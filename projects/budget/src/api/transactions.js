@@ -1,7 +1,7 @@
 // 가계부 내역 저장소
 // - VITE_API_URL 설정이 있으면: Spring Boot 서버(DB)에 저장
 // - 없으면: 이 브라우저(localStorage)에 저장 (GitHub Pages 공개 사이트)
-// 화면(App.jsx)은 어느 쪽인지 몰라도 list / create / remove 만 부르면 돼요.
+// 화면(App.jsx)은 어느 쪽인지 몰라도 list / create / update / remove 만 부르면 돼요.
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -25,6 +25,7 @@ async function request(path = '', options = {}) {
 const apiStore = {
   list: () => request(),
   create: (item) => request('', { method: 'POST', body: JSON.stringify(item) }),
+  update: (id, item) => request(`/${id}`, { method: 'PUT', body: JSON.stringify(item) }),
   remove: (id) => request(`/${id}`, { method: 'DELETE' }),
 }
 
@@ -64,6 +65,11 @@ const localStore = {
   async create(item) {
     const saved = { ...item, id: Date.now() }
     writeLocal([saved, ...readLocal()])
+    return saved
+  },
+  async update(id, item) {
+    const saved = { ...item, id }
+    writeLocal(readLocal().map((t) => (t.id === id ? saved : t)))
     return saved
   },
   async remove(id) {
