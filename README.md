@@ -18,3 +18,4 @@ side-projects/
 |---|---|---|---|
 | [portfolio](projects/portfolio) | 개인 포트폴리오 페이지 ([바로 보기](https://severusk-in9.github.io/side-projects/)) | HTML · CSS · JS | 진행 중 |
 | [budget](projects/budget) | 가계부 ([바로 보기](https://severusk-in9.github.io/side-projects/projects/budget/)) | React · Vite | 진행 중 |
+| [budget-api](projects/budget-api) | 가계부 백엔드 API (로컬 실행) | Spring Boot · JPA · PostgreSQL | 진행 중 |

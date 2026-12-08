@@ -16,11 +16,19 @@ export default function TransactionForm({ onAdd }) {
     setCategory(CATEGORIES[next][0])
   }
 
-  function handleSubmit(e) {
+  // 저장 중에는 추가 버튼을 잠깐 막아서 두 번 저장되지 않게 해요.
+  const [saving, setSaving] = useState(false)
+
+  async function handleSubmit(e) {
     e.preventDefault() // 폼 제출 시 페이지가 새로고침되는 걸 막아요.
-    onAdd({ type, date, category, amount: Number(amount), memo: memo.trim() })
-    setAmount('')
-    setMemo('')
+    setSaving(true)
+    const ok = await onAdd({ type, date, category, amount: Number(amount), memo: memo.trim() })
+    setSaving(false)
+    // 저장에 성공했을 때만 입력칸을 비워요. (실패하면 다시 시도할 수 있게 남겨둬요)
+    if (ok) {
+      setAmount('')
+      setMemo('')
+    }
   }
 
   return (
@@ -78,8 +86,8 @@ export default function TransactionForm({ onAdd }) {
         </label>
       </div>
 
-      <button type="submit" className="btn-primary">
-        추가
+      <button type="submit" className="btn-primary" disabled={saving}>
+        {saving ? '저장 중...' : '추가'}
       </button>
     </form>
   )
