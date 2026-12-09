@@ -1,5 +1,7 @@
 // 일정 탭 계산: 하루치 일정 줄 만들기(항공편 + 일정 + 숙소 고정 일정), 동선 링크, 텍스트 복사
 import { md, tripDays } from './date.js'
+import { n0 } from './money.js'
+import { round10, settle } from './settle.js'
 
 export const PIN_LABEL = { out: '체크아웃', go: '숙소에서 출발', in: '체크인', back: '숙소로 복귀' }
 export const PIN_EMPTY_TIME = { out: '시작', go: '시작', in: '도착 후', back: '마무리' }
@@ -94,8 +96,8 @@ export function routeLink(rows, trip) {
 export const mapSearchUrl = (q) =>
   'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q)
 
-/** 카톡에 붙여 넣을 일정 요약 텍스트 (정산은 정산 탭을 만든 뒤 추가) */
-export function buildShareText(trip, flights, hotels, items) {
+/** 카톡에 붙여 넣을 일정 요약 텍스트 (정산 결과 포함) */
+export function buildShareText(trip, flights, hotels, items, expenses = []) {
   const L = [`[${trip.title}] ${md(trip.start)} – ${md(trip.end)}`]
   for (const f of flights)
     L.push(`✈ ${f.dir} ${md(f.date)} ${f.from} ${f.dep} → ${f.to} ${f.arr} ${f.air} ${f.no}`)
@@ -113,5 +115,10 @@ export function buildShareText(trip, flights, hotels, items) {
         ),
       )
   })
+  const { tr } = settle(trip, expenses)
+  if (tr.length) {
+    L.push('', '[정산]')
+    tr.forEach(([a, b, x]) => L.push(`${a} → ${b} ${n0(round10(x))}원`))
+  }
   return L.join('\n')
 }

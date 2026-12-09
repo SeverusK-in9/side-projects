@@ -12,6 +12,9 @@ import OverviewTab from '@/components/OverviewTab.vue'
 import PlanTab from '@/components/PlanTab.vue'
 import BookTab from '@/components/BookTab.vue'
 import CheckTab from '@/components/CheckTab.vue'
+import MoneyTab from '@/components/MoneyTab.vue'
+import { curOf } from '@/utils/money.js'
+import { todayStr, tripDays } from '@/utils/date.js'
 import EditSheet from '@/components/EditSheet.vue'
 import TripListSheet from '@/components/TripListSheet.vue'
 
@@ -33,6 +36,7 @@ const flights = listOf('flights')
 const hotels = listOf('hotels')
 const items = listOf('items')
 const checks = listOf('check')
+const expenses = listOf('expenses')
 
 // 없는 여행 주소로 들어오면(삭제된 여행 등) 첫 화면으로 보내요.
 watchEffect(() => {
@@ -83,6 +87,16 @@ function openNew(kind, opt = {}) {
     }
   }
   if (kind === 'hotels') defaults = { in: t.start, out: t.end, cinT: '15:00', coutT: '11:00' }
+  if (kind === 'expenses') {
+    // 날짜: 여행 중이면 오늘, 아니면 보고 있던 날(없으면 오늘)
+    const today = todayStr()
+    defaults = {
+      date: tripDays(t.start, t.end).includes(today) ? today : day.value || today,
+      cur: curOf(t.cur).sym,
+      payer: t.members?.[0] || '',
+      split: [...(t.members || [])],
+    }
+  }
   if (kind === 'newtrip') {
     listOpen.value = false
     defaults = { ...BLANK_TRIP, title: '', cur: t?.cur || 'JPY', home: t?.home || 'ICN' }
@@ -107,6 +121,10 @@ function onSave(fields) {
     )
     router.push({ name: 'trip', params: { id: nid } })
   } else {
+    // 새 현지 통화 지출에는 지금 환율을 같이 저장해요. 나중에 환율을 바꿔도 이 지출 금액은 그대로예요.
+    if (kind === 'expenses' && !id && fields.cur !== '₩' && +trip.value.rate) {
+      fields.rate = trip.value.rate
+    }
     store.saveDoc(kind, trip.value.id, id, fields)
     if (kind === 'items' && fields.date) day.value = fields.date // 추가한 날짜로 이동
   }
@@ -128,6 +146,14 @@ function pickTrip(id) {
   router.push({ name: 'trip', params: { id } })
 }
 
+// ===== 일행 =====
+const addMember = (name) =>
+  store.updateTrip(trip.value.id, { members: [...(trip.value.members || []), name] })
+const removeMember = (name) =>
+  store.updateTrip(trip.value.id, {
+    members: (trip.value.members || []).filter((m) => m !== name),
+  })
+
 // ===== 준비물 =====
 const addCheck = (text) => store.saveDoc('check', trip.value.id, null, { text, done: false })
 const toggleCheck = (id, done) => store.saveDoc('check', trip.value.id, id, { done })
@@ -136,7 +162,7 @@ const removeCheck = (id) => store.removeDoc('check', id)
 // ===== 일정 텍스트 복사 =====
 const copyLabel = ref('일정 텍스트 복사')
 async function copyText() {
-  const text = buildShareText(trip.value, flights.value, hotels.value, items.value)
+  const text = buildShareText(trip.value, flights.value, hotels.value, items.value, expenses.value)
   try {
     await navigator.clipboard.writeText(text)
     copyLabel.value = '복사됐어요'
@@ -192,9 +218,15 @@ async function copyText() {
         @add="openNew"
         @edit="openEdit"
       />
-      <section v-else-if="currentTab === 'money'">
-        <p class="empty">정산 탭은 다음 단계에서 옮겨올게요.</p>
-      </section>
+      <MoneyTab
+        v-else-if="currentTab === 'money'"
+        :trip="trip"
+        :expenses="expenses"
+        @add-member="addMember"
+        @remove-member="removeMember"
+        @add="openNew"
+        @edit="openEdit"
+      />
       <CheckTab
         v-else
         :items="checks"

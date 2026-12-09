@@ -1,6 +1,7 @@
 // 입력 시트에 그릴 입력칸 목록 (프로토타입의 F 설정을 옮김)
 // 항목: { key, label, type, options, tour }
 //  - type: text(기본) / date / time / number / select / area(여러 줄) / currency / bool
+//          payer(결제한 사람) / split(나눌 사람 체크) / localcur(현지 통화 기호 또는 ₩)
 //  - tour: true면 분류가 '투어'일 때만 보여요.
 export const FORMS = {
   trip: {
@@ -66,6 +67,18 @@ export const FORMS = {
       { key: 'conf', label: '예약번호', tour: true },
       { key: 'course', label: '코스 (→ 또는 줄바꿈으로 구분)', type: 'area', tour: true },
       { key: 'cost', label: '비용 (현지 통화)', type: 'number' },
+      { key: 'memo', label: '메모', type: 'area' },
+    ],
+  },
+  expenses: {
+    name: '지출',
+    fields: [
+      { key: 'title', label: '내용 (예: 야타이 저녁)' },
+      { key: 'date', label: '날짜', type: 'date' },
+      { key: 'amount', label: '금액', type: 'number' },
+      { key: 'cur', label: '통화', type: 'localcur' },
+      { key: 'payer', label: '결제한 사람', type: 'payer' },
+      { key: 'split', label: '나눌 사람 (비우면 모두)', type: 'split' },
       { key: 'memo', label: '메모', type: 'area' },
     ],
   },
