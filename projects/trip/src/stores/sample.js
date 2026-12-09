@@ -1,4 +1,4 @@
-// 처음 열었을 때 보여줄 예시 여행 (후쿠오카 3박 4일)
+﻿// 처음 열었을 때 보여줄 예시 여행 (후쿠오카 3박 4일)
 export const SAMPLE = {
   lastTripId: 'sample-fukuoka',
   trips: [
@@ -11,7 +11,7 @@ export const SAMPLE = {
       cur: 'JPY',
       start: '2027-01-22',
       end: '2027-01-25',
-      rate: '910',
+      rate: '', // 비우면 자동 환율
       members: ['나'],
       shared: false,
       ts: 1,

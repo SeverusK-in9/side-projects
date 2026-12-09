@@ -6,10 +6,33 @@ import { curOf, n0 } from '@/utils/money.js'
 import { krw, round10, settle } from '@/utils/settle.js'
 
 const props = defineProps({
-  trip: { type: Object, required: true },
+  trip: { type: Object, required: true }, // rate에는 실제 계산에 쓰는 환율(고정 또는 자동)이 들어 있어요.
   expenses: { type: Array, required: true },
+  fx: { type: Object, required: true }, // { records(최신순), source, status, fixed }
 })
-const emit = defineEmits(['add-member', 'remove-member', 'add', 'edit'])
+const emit = defineEmits(['add-member', 'remove-member', 'add', 'edit', 'retry-fx'])
+
+// ===== 자동 환율 =====
+const latest = computed(() => props.fx.records[0] || null)
+const prev = computed(() => props.fx.records[1] || null)
+const diff = computed(() => (latest.value && prev.value ? latest.value.rate - prev.value.rate : 0))
+const rate2 = (v) =>
+  (+v).toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+// 최근 30개 기록으로 작은 추이 그래프(스파크라인)의 점 좌표를 만들어요. (가로 300 × 세로 60)
+const sparkPoints = computed(() => {
+  const a = props.fx.records.slice(0, 30).reverse()
+  if (a.length < 2) return ''
+  const v = a.map((x) => x.rate)
+  const mn = Math.min(...v)
+  const r = Math.max(...v) - mn || 1
+  return v
+    .map(
+      (y, i) =>
+        `${((i * 300) / (v.length - 1)).toFixed(1)},${(55 - ((y - mn) / r) * 50).toFixed(1)}`,
+    )
+    .join(' ')
+})
 
 const cu = computed(() => curOf(props.trip.cur))
 const members = computed(() => props.trip.members || [])
@@ -61,12 +84,63 @@ const balClass = (v) => (v > 0.5 ? 'pos' : v < -0.5 ? 'neg' : '')
     </form>
 
     <div class="h2">환율</div>
-    <div class="fxnow">
-      <div>
-        <small>{{ cu.name }} 환율 (직접 입력)</small>
-        <b>{{ +trip.rate ? `${cu.unit} ${cu.name} = ${n0(trip.rate)}원` : '미입력' }}</b>
+    <!-- 자동 환율 기록이 있을 때: 최신값, 전 기록 대비 등락, 추이 그래프, 기록 표 -->
+    <template v-if="latest">
+      <div class="fxnow">
+        <div>
+          <small>최신 {{ cu.name }} 환율 · {{ md(latest.date) }} 기준</small>
+          <b>{{ cu.unit }}{{ cu.name }} = {{ rate2(latest.rate) }}원</b>
+          <span v-if="prev" :class="diff > 0 ? 'neg' : diff < 0 ? 'pos' : ''">
+            전 기록보다 {{ diff > 0 ? '▲' : diff < 0 ? '▼' : '' }}{{ Math.abs(diff).toFixed(2) }}원
+          </span>
+        </div>
+        <small v-if="fx.fixed">계산에는 고정 환율 {{ n0(fx.fixed) }}원을 쓰는 중</small>
+        <small v-else>계산에 이 환율을 써요</small>
       </div>
-      <small>‘여행 정보 수정’에서 환율을 넣어 주세요. 자동 환율 기록은 다음 단계에서 붙여요.</small>
+      <svg
+        v-if="sparkPoints"
+        class="spark"
+        viewBox="0 0 300 60"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <polyline
+          fill="none"
+          stroke="var(--plum)"
+          stroke-width="2"
+          vector-effect="non-scaling-stroke"
+          :points="sparkPoints"
+        />
+      </svg>
+      <details>
+        <summary>환율 기록 {{ fx.records.length }}건</summary>
+        <table class="bal">
+          <tbody>
+            <tr v-for="x in fx.records.slice(0, 60)" :key="x.date">
+              <td>{{ md(x.date) }}</td>
+              <td>{{ rate2(x.rate) }}원</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+      <p v-if="fx.source" class="sample">
+        <a :href="fx.source.url" target="_blank" rel="noopener">{{ fx.source.name }}</a>
+        기준이에요. 실제 환전 · 카드 결제 환율과는 차이가 있어요. 고정하고 싶으면 ‘여행 정보
+        수정’에서 환율을 넣어 주세요.
+      </p>
+    </template>
+
+    <!-- 아직 자동 환율이 없을 때 -->
+    <div v-else class="fxnow">
+      <div>
+        <small>{{ cu.name }} 환율</small>
+        <b>{{ fx.fixed ? `${cu.unit} ${cu.name} = ${n0(fx.fixed)}원` : '불러오는 중' }}</b>
+      </div>
+      <small v-if="fx.status === 'error'">
+        자동 환율을 불러오지 못했어요.
+        <button type="button" class="retry" @click="emit('retry-fx')">다시 시도</button>
+      </small>
+      <small v-else-if="fx.status === 'loading'">자동 환율을 불러오는 중이에요…</small>
     </div>
 
     <div class="tot">
@@ -263,6 +337,33 @@ const balClass = (v) => (v > 0.5 ? 'pos' : v < -0.5 ? 'neg' : '')
   display: block;
   font-size: clamp(22px, 6vw, 28px);
   white-space: nowrap;
+}
+.fxnow span {
+  font-size: 14px;
+}
+.spark {
+  width: 100%;
+  height: 60px;
+  display: block;
+  margin: 8px 0;
+}
+details summary {
+  cursor: pointer;
+  color: var(--plum);
+  font-weight: 500;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.sample a {
+  color: inherit;
+}
+.retry {
+  border: 0;
+  background: none;
+  color: var(--plum);
+  font-weight: 700;
+  padding: 0;
 }
 .note {
   margin-top: 8px;

@@ -5,6 +5,7 @@
 import { computed, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import { BLANK_TRIP, usePlannerStore } from '@/stores/planner.js'
+import { useFxStore } from '@/stores/fx.js'
 import { buildShareText } from '@/utils/plan.js'
 import TripHeader from '@/components/TripHeader.vue'
 import TabBar from '@/components/TabBar.vue'
@@ -37,6 +38,30 @@ const hotels = listOf('hotels')
 const items = listOf('items')
 const checks = listOf('check')
 const expenses = listOf('expenses')
+
+// ===== 환율 =====
+// 여행 정보에 환율을 넣었으면 그 고정 환율, 비워두면 자동으로 받아온 최신 환율을 써요.
+const fxStore = useFxStore()
+watch(
+  () => trip.value?.cur,
+  (cur) => cur && fxStore.refresh(cur),
+  { immediate: true },
+)
+const rate = computed(() => {
+  if (!trip.value) return 0
+  return +trip.value.rate || fxStore.latestOf(trip.value.cur)?.rate || 0
+})
+// 계산용 여행 정보: rate 자리에 "실제로 계산에 쓸 환율"을 넣은 복사본 (원본은 그대로)
+const calcTrip = computed(() => trip.value && { ...trip.value, rate: rate.value })
+const fx = computed(() => {
+  const cur = trip.value?.cur
+  return {
+    records: fxStore.recordsOf(cur),
+    source: fxStore.sourceOf(cur),
+    status: fxStore.status[cur] || '',
+    fixed: +trip.value?.rate || 0,
+  }
+})
 
 // 없는 여행 주소로 들어오면(삭제된 여행 등) 첫 화면으로 보내요.
 watchEffect(() => {
@@ -122,8 +147,8 @@ function onSave(fields) {
     router.push({ name: 'trip', params: { id: nid } })
   } else {
     // 새 현지 통화 지출에는 지금 환율을 같이 저장해요. 나중에 환율을 바꿔도 이 지출 금액은 그대로예요.
-    if (kind === 'expenses' && !id && fields.cur !== '₩' && +trip.value.rate) {
-      fields.rate = trip.value.rate
+    if (kind === 'expenses' && !id && fields.cur !== '₩' && rate.value) {
+      fields.rate = rate.value
     }
     store.saveDoc(kind, trip.value.id, id, fields)
     if (kind === 'items' && fields.date) day.value = fields.date // 추가한 날짜로 이동
@@ -162,7 +187,13 @@ const removeCheck = (id) => store.removeDoc('check', id)
 // ===== 일정 텍스트 복사 =====
 const copyLabel = ref('일정 텍스트 복사')
 async function copyText() {
-  const text = buildShareText(trip.value, flights.value, hotels.value, items.value, expenses.value)
+  const text = buildShareText(
+    calcTrip.value,
+    flights.value,
+    hotels.value,
+    items.value,
+    expenses.value,
+  )
   try {
     await navigator.clipboard.writeText(text)
     copyLabel.value = '복사됐어요'
@@ -194,7 +225,7 @@ async function copyText() {
 
       <OverviewTab
         v-if="currentTab === 'overview'"
-        :trip="trip"
+        :trip="calcTrip"
         :flights="flights"
         :hotels="hotels"
         :items="items"
@@ -203,7 +234,7 @@ async function copyText() {
       <PlanTab
         v-else-if="currentTab === 'plan'"
         v-model:day="day"
-        :trip="trip"
+        :trip="calcTrip"
         :flights="flights"
         :hotels="hotels"
         :items="items"
@@ -220,8 +251,10 @@ async function copyText() {
       />
       <MoneyTab
         v-else-if="currentTab === 'money'"
-        :trip="trip"
+        :trip="calcTrip"
         :expenses="expenses"
+        :fx="fx"
+        @retry-fx="fxStore.refresh(trip.cur)"
         @add-member="addMember"
         @remove-member="removeMember"
         @add="openNew"

@@ -14,7 +14,11 @@ export const FORMS = {
       { key: 'start', label: '시작일', type: 'date' },
       { key: 'end', label: '종료일', type: 'date' },
       { key: 'cur', label: '현지 통화', type: 'currency' },
-      { key: 'rate', label: '환율 (현지 통화 기준 원화, 엔·동은 100단위)', type: 'number' },
+      {
+        key: 'rate',
+        label: '고정 환율 (비우면 자동 환율 · 엔·동은 100단위 원화)',
+        type: 'number',
+      },
       {
         key: 'shared',
         label: '친구에게 공유 (공유 링크로 열면 이 여행만 보기 전용으로 보여요)',
