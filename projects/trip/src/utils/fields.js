@@ -1,0 +1,72 @@
+// 입력 시트에 그릴 입력칸 목록 (프로토타입의 F 설정을 옮김)
+// 항목: { key, label, type, options, tour }
+//  - type: text(기본) / date / time / number / select / area(여러 줄) / currency / bool
+//  - tour: true면 분류가 '투어'일 때만 보여요.
+export const FORMS = {
+  trip: {
+    name: '여행',
+    fields: [
+      { key: 'title', label: '여행 이름 (예: 오사카 2박 3일)' },
+      { key: 'dest', label: '도시' },
+      { key: 'home', label: '출발 공항 코드' },
+      { key: 'airport', label: '도착 공항 코드' },
+      { key: 'start', label: '시작일', type: 'date' },
+      { key: 'end', label: '종료일', type: 'date' },
+      { key: 'cur', label: '현지 통화', type: 'currency' },
+      { key: 'rate', label: '환율 (현지 통화 기준 원화, 엔·동은 100단위)', type: 'number' },
+      {
+        key: 'shared',
+        label: '친구에게 공유 (공유 링크로 열면 이 여행만 보기 전용으로 보여요)',
+        type: 'bool',
+      },
+    ],
+  },
+  flights: {
+    name: '항공편',
+    fields: [
+      { key: 'dir', label: '구분', type: 'select', options: ['가는 편', '오는 편', '기타'] },
+      { key: 'air', label: '항공사' },
+      { key: 'no', label: '편명' },
+      { key: 'from', label: '출발 공항' },
+      { key: 'to', label: '도착 공항' },
+      { key: 'date', label: '날짜', type: 'date' },
+      { key: 'dep', label: '출발 시각', type: 'time' },
+      { key: 'arr', label: '도착 시각', type: 'time' },
+      { key: 'memo', label: '메모 (터미널 · 예약번호)', type: 'area' },
+    ],
+  },
+  hotels: {
+    name: '숙소',
+    fields: [
+      { key: 'name', label: '숙소 이름' },
+      { key: 'addr', label: '주소' },
+      { key: 'in', label: '체크인 날짜', type: 'date' },
+      { key: 'cinT', label: '체크인 시각', type: 'time' },
+      { key: 'out', label: '체크아웃 날짜', type: 'date' },
+      { key: 'coutT', label: '체크아웃 시각', type: 'time' },
+      { key: 'conf', label: '예약번호' },
+      { key: 'memo', label: '메모', type: 'area' },
+    ],
+  },
+  items: {
+    name: '일정',
+    fields: [
+      { key: 'date', label: '날짜', type: 'date' },
+      { key: 'time', label: '시작 시각', type: 'time' },
+      { key: 'endT', label: '종료(해산) 시각', type: 'time', tour: true },
+      { key: 'title', label: '장소 · 할 일 (투어는 상품명)' },
+      {
+        key: 'cat',
+        label: '분류',
+        type: 'select',
+        options: ['관광', '식사', '쇼핑', '이동', '투어', '숙소', '기타'],
+      },
+      { key: 'meet', label: '집결 장소', tour: true },
+      { key: 'op', label: '여행사 · 예약처', tour: true },
+      { key: 'conf', label: '예약번호', tour: true },
+      { key: 'course', label: '코스 (→ 또는 줄바꿈으로 구분)', type: 'area', tour: true },
+      { key: 'cost', label: '비용 (현지 통화)', type: 'number' },
+      { key: 'memo', label: '메모', type: 'area' },
+    ],
+  },
+}

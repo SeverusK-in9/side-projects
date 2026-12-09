@@ -1,0 +1,335 @@
+/* 프로토타입(prototype/planner.html)의 디자인을 그대로 옮긴 공통 스타일.
+   VOICE: 친근하고 깔끔한 여행 도구, 바로 쓰는 앱처럼
+   IDEA: 탑승권 + 여행 수첩 — 위는 보딩패스, 아래는 날짜별 일정표
+   COLOUR and TYPE: 흰 바탕, 하카타오리 남색 #1d2b5a, 매화 분홍 #d6336c / IBM Plex Sans KR
+   LAYOUT: 한 열, 최대 1080px(프로토타입은 760px, PC에서 넓게 보려고 넓힘), 상단 탭, 휴대폰 우선
+   여러 컴포넌트가 같이 쓰는 모양만 여기에 두고, 한 화면에서만 쓰는 모양은 각 .vue 파일의 <style scoped>에 둬요. */
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0e1322);
+  --ink: light-dark(#151a2e, #eef0f7);
+  --mut: light-dark(#646b80, #9aa1b8);
+  --line: light-dark(#e6e8ef, #252c44);
+  --card: light-dark(#f5f6fa, #161c30);
+  --ind: #1d2b5a;
+  --plum: #d6336c;
+  --plumbg: light-dark(#fde8ef, #3a1424);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.55 'IBM Plex Sans KR',
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--plum);
+  outline-offset: 2px;
+}
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+[hidden] {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ===== 분류 태그 ===== */
+.tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-right: 6px;
+  vertical-align: 2px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.tag.관광 {
+  color: #2f7a52;
+}
+.tag.식사 {
+  color: #c2410c;
+}
+.tag.쇼핑 {
+  color: #7c3aed;
+}
+.tag.이동 {
+  color: #2563eb;
+}
+.tag.투어 {
+  color: #0e7490;
+}
+.tag.숙소,
+.tag.항공 {
+  color: var(--plum);
+}
+
+/* ===== 목록 한 줄 (왼쪽 큰 시각 + 오른쪽 내용) ===== */
+.list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.row .t {
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.row .t.none {
+  color: var(--mut);
+  font-size: 14px;
+  font-weight: 500;
+  padding-top: 4px;
+}
+.row .t small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mut);
+}
+.row h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.row p {
+  margin: 4px 0 0;
+  color: var(--mut);
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.acts {
+  display: flex;
+  gap: 14px;
+  margin-top: 6px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.acts a,
+.acts button {
+  color: var(--plum);
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  text-decoration: none;
+  font-weight: 500;
+}
+.yen {
+  white-space: nowrap;
+  color: var(--ink);
+  font-weight: 500;
+}
+.empty {
+  color: var(--mut);
+  text-align: center;
+  padding: 28px 8px;
+}
+.add {
+  width: 100%;
+  margin: 16px 0;
+  min-height: 50px;
+  border-radius: 14px;
+  border: 2px dashed var(--line);
+  background: none;
+  font-weight: 700;
+  color: var(--plum);
+}
+.sum {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--mut);
+  padding: 10px 0;
+}
+.meta {
+  font-size: 14px;
+  color: var(--mut);
+}
+.sample {
+  font-size: 13px;
+  color: var(--mut);
+}
+
+/* ===== 섹션 제목 + 오른쪽 작은 버튼 ===== */
+.h2 {
+  font-size: 20px;
+  margin: 24px 0 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.h2 button {
+  font-size: 14px;
+  color: var(--plum);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  min-height: 40px;
+  font-weight: 700;
+}
+
+/* ===== 한 줄 입력 + 추가 버튼 (준비물, 일행) ===== */
+.newck {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.newck input {
+  flex: 1;
+  font-size: 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.newck button {
+  border: 0;
+  background: var(--ind);
+  color: #fff;
+  border-radius: 12px;
+  padding: 0 18px;
+  min-height: 48px;
+  font-weight: 700;
+}
+
+/* ===== 입력 시트 안의 입력칸 ===== */
+.fld {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.fld input,
+.fld select,
+.fld textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font-size: 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  min-height: 48px;
+}
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.btns {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.btns button {
+  flex: 1;
+  min-height: 50px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-weight: 700;
+}
+.btns .pri {
+  background: var(--plum);
+  border-color: var(--plum);
+  color: #fff;
+}
+.btns .del {
+  flex: 0 0 auto;
+  padding: 0 16px;
+  color: #c0262d;
+}
+.chk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 6px;
+  color: var(--ink);
+}
+.chk label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+.chk input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--plum);
+}
+
+/* ===== 시트 안의 선택 목록 (여행 목록) ===== */
+.tl {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+.tl button {
+  width: 100%;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  min-height: 56px;
+  line-height: 1.3;
+}
+.tl button[aria-current='true'] {
+  border-color: var(--plum);
+  box-shadow: inset 0 0 0 1px var(--plum);
+}
+.tl small {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+}

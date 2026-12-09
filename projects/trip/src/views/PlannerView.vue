@@ -1,0 +1,256 @@
+<!-- 플래너 화면 ( /trips/:id/:tab ) — 헤더, 탭, 탭 내용, 입력 시트를 묶는 부모 화면 -->
+<!-- 데이터를 바꾸는 일은 모두 여기서 저장소(store)에 맡기고, 자식 컴포넌트는 보여주고 이벤트만 올려요. -->
+<!-- Spring으로 치면 이 화면이 Controller, 자식 컴포넌트가 화면 조각(JSP include), store가 Service예요. -->
+<script setup>
+import { computed, ref, watch, watchEffect } from 'vue'
+import { useRouter } from 'vue-router'
+import { BLANK_TRIP, usePlannerStore } from '@/stores/planner.js'
+import { buildShareText } from '@/utils/plan.js'
+import TripHeader from '@/components/TripHeader.vue'
+import TabBar from '@/components/TabBar.vue'
+import OverviewTab from '@/components/OverviewTab.vue'
+import PlanTab from '@/components/PlanTab.vue'
+import BookTab from '@/components/BookTab.vue'
+import CheckTab from '@/components/CheckTab.vue'
+import EditSheet from '@/components/EditSheet.vue'
+import TripListSheet from '@/components/TripListSheet.vue'
+
+const props = defineProps({
+  id: { type: String, default: null }, // 주소의 :id (시작 화면에서는 없음)
+  tab: { type: String, default: '' }, // 주소의 :tab (없으면 한눈에)
+})
+
+const store = usePlannerStore()
+const router = useRouter()
+
+const trip = computed(() => (props.id ? store.getTrip(props.id) : null))
+// 여행이 없을 때 헤더에 보여줄 빈 여행
+const shownTrip = computed(() => trip.value || { ...BLANK_TRIP, title: '첫 여행을 만들어보세요' })
+
+// 여행에 딸린 목록들
+const listOf = (col) => computed(() => (trip.value ? store.listOf(col, trip.value.id) : []))
+const flights = listOf('flights')
+const hotels = listOf('hotels')
+const items = listOf('items')
+const checks = listOf('check')
+
+// 없는 여행 주소로 들어오면(삭제된 여행 등) 첫 화면으로 보내요.
+watchEffect(() => {
+  if (props.id && !trip.value) router.replace('/')
+})
+
+// 지금 보고 있는 날짜(Day 칩). 여행을 바꾸면 처음으로 돌아가요.
+const day = ref(null)
+watch(
+  () => props.id,
+  (id) => {
+    day.value = null
+    if (trip.value) store.rememberTrip(id)
+  },
+  { immediate: true },
+)
+
+// 탭은 주소에 담아요. 그래서 새로고침해도 보던 탭이 유지돼요.
+const currentTab = computed({
+  get: () => props.tab || 'overview',
+  set: (tab) => router.replace({ name: 'trip', params: { id: props.id, tab } }),
+})
+
+// 한눈에 탭에서 Day의 '편집'을 누르면 그 날짜로 일정 탭을 열어요.
+function openDay(date) {
+  day.value = date
+  currentTab.value = 'plan'
+}
+
+// ===== 시트 열기 / 저장 / 삭제 =====
+const sheet = ref(null) // { kind, id, doc, defaults } — null이면 닫힘
+const listOpen = ref(false)
+
+function openNew(kind, opt = {}) {
+  const t = trip.value
+  let defaults = {}
+  if (kind === 'items') {
+    defaults = { date: opt.day || t.start || '', cat: opt.tour ? '투어' : '관광' }
+    if (opt.tour) Object.assign(defaults, { time: '08:00', endT: '18:00' })
+  }
+  if (kind === 'flights') {
+    const back = flights.value.some((x) => x.dir === '가는 편')
+    defaults = {
+      dir: back ? '오는 편' : '가는 편',
+      from: (back ? t.airport : t.home) || '',
+      to: (back ? t.home : t.airport) || '',
+      date: (back ? t.end : t.start) || '',
+    }
+  }
+  if (kind === 'hotels') defaults = { in: t.start, out: t.end, cinT: '15:00', coutT: '11:00' }
+  if (kind === 'newtrip') {
+    listOpen.value = false
+    defaults = { ...BLANK_TRIP, title: '', cur: t?.cur || 'JPY', home: t?.home || 'ICN' }
+  }
+  sheet.value = { kind, id: null, doc: null, defaults }
+}
+
+function openEdit(kind, id) {
+  const doc = kind === 'trip' ? trip.value : store.getDoc(kind, id)
+  sheet.value = { kind, id, doc, defaults: {} }
+}
+
+function onSave(fields) {
+  const { kind, id } = sheet.value
+  sheet.value = null
+  if (kind === 'trip') {
+    store.updateTrip(trip.value.id, fields)
+  } else if (kind === 'newtrip') {
+    const nid = store.createTrip(
+      { ...fields, title: fields.title || `${fields.dest || '새'} 여행`, members: ['나'] },
+      trip.value?.id,
+    )
+    router.push({ name: 'trip', params: { id: nid } })
+  } else {
+    store.saveDoc(kind, trip.value.id, id, fields)
+    if (kind === 'items' && fields.date) day.value = fields.date // 추가한 날짜로 이동
+  }
+}
+
+function onDelete() {
+  const { kind, id } = sheet.value
+  sheet.value = null
+  if (kind === 'trip') {
+    store.deleteTrip(trip.value.id)
+    router.replace('/')
+  } else {
+    store.removeDoc(kind, id)
+  }
+}
+
+function pickTrip(id) {
+  listOpen.value = false
+  router.push({ name: 'trip', params: { id } })
+}
+
+// ===== 준비물 =====
+const addCheck = (text) => store.saveDoc('check', trip.value.id, null, { text, done: false })
+const toggleCheck = (id, done) => store.saveDoc('check', trip.value.id, id, { done })
+const removeCheck = (id) => store.removeDoc('check', id)
+
+// ===== 일정 텍스트 복사 =====
+const copyLabel = ref('일정 텍스트 복사')
+async function copyText() {
+  const text = buildShareText(trip.value, flights.value, hotels.value, items.value)
+  try {
+    await navigator.clipboard.writeText(text)
+    copyLabel.value = '복사됐어요'
+  } catch {
+    copyLabel.value = '복사할 수 없어요'
+  }
+  setTimeout(() => (copyLabel.value = '일정 텍스트 복사'), 1800)
+}
+</script>
+
+<template>
+  <TripHeader
+    :trip="shownTrip"
+    :has-trip="!!trip"
+    @open-list="listOpen = true"
+    @edit-trip="openEdit('trip')"
+  />
+
+  <main class="wrap">
+    <!-- 여행이 하나도 없을 때 -->
+    <template v-if="!trip">
+      <p class="empty">아직 여행이 없어요. 첫 여행을 만들어보세요!</p>
+      <button type="button" class="add" @click="openNew('newtrip')">+ 새 여행 만들기</button>
+    </template>
+
+    <template v-else>
+      <!-- v-model="currentTab": TabBar가 탭을 바꾸면 currentTab의 set이 불려서 주소가 바뀌어요. -->
+      <TabBar v-model="currentTab" />
+
+      <OverviewTab
+        v-if="currentTab === 'overview'"
+        :trip="trip"
+        :flights="flights"
+        :hotels="hotels"
+        :items="items"
+        @open-day="openDay"
+      />
+      <PlanTab
+        v-else-if="currentTab === 'plan'"
+        v-model:day="day"
+        :trip="trip"
+        :flights="flights"
+        :hotels="hotels"
+        :items="items"
+        @add="openNew"
+        @edit="openEdit"
+      />
+      <BookTab
+        v-else-if="currentTab === 'book'"
+        :trip="trip"
+        :flights="flights"
+        :hotels="hotels"
+        @add="openNew"
+        @edit="openEdit"
+      />
+      <section v-else-if="currentTab === 'money'">
+        <p class="empty">정산 탭은 다음 단계에서 옮겨올게요.</p>
+      </section>
+      <CheckTab
+        v-else
+        :items="checks"
+        @add="addCheck"
+        @toggle="toggleCheck"
+        @remove="removeCheck"
+      />
+
+      <footer>
+        <span>이 브라우저에 저장돼요</span>
+        <button type="button" @click="copyText">{{ copyLabel }}</button>
+      </footer>
+    </template>
+  </main>
+
+  <!-- 시트는 열려 있을 때만 그려요. 열 때마다 새로 만들어지니 입력칸도 매번 새 값으로 채워져요. -->
+  <EditSheet
+    v-if="sheet"
+    :kind="sheet.kind"
+    :doc="sheet.doc"
+    :defaults="sheet.defaults"
+    :trip="trip"
+    :can-delete="!!sheet.doc"
+    @save="onSave"
+    @delete="onDelete"
+    @close="sheet = null"
+  />
+  <TripListSheet
+    v-if="listOpen"
+    :trips="store.data.trips"
+    :current-id="trip?.id"
+    @pick="pickTrip"
+    @create="openNew('newtrip')"
+    @close="listOpen = false"
+  />
+</template>
+
+<style scoped>
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 28px;
+  padding: 16px 0 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--mut);
+}
+footer button {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 8px 16px;
+  min-height: 44px;
+  font-weight: 500;
+}
+</style>
