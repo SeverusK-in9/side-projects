@@ -1,0 +1,32 @@
+server:
+  # 가계부 API(8080)와 같이 띄울 수 있게 포트를 나눠요.
+  port: 8081
+
+spring:
+  application:
+    name: trip-api
+
+  # DB 비밀번호 같은 값은 GitHub에 올라가지 않는 .env 파일에서 읽어요. (.env.example 참고)
+  config:
+    import: optional:file:.env[.properties]
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/trip}
+    username: ${DB_USERNAME:trip_app}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    # 엔티티를 보고 테이블을 자동으로 만들고 고쳐줘요. (학습용 설정)
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      "[hibernate.format_sql]": true
+      # 여행 목록의 동행자처럼 딸린 목록을 읽을 때 한 건씩(N+1) 말고 IN (...)으로 묶어서 읽어요.
+      "[hibernate.default_batch_fetch_size]": 100
+    open-in-view: false
+
+# Vue 개발 서버에서 API를 호출할 수 있게 허용할 주소 (config/CorsProperties.java와 연결돼요)
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}

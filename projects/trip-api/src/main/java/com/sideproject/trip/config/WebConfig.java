@@ -1,0 +1,24 @@
+package com.sideproject.trip.config;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+/**
+ * CORS 설정: 브라우저는 다른 주소(포트)의 API 호출을 기본으로 막아요.
+ * Vue(localhost:5173)에서 이 서버(localhost:8081)를 부를 수 있게 허용해줘요.
+ */
+@Configuration
+@RequiredArgsConstructor
+public class WebConfig implements WebMvcConfigurer {
+
+    private final CorsProperties cors;
+
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/api/**")
+                .allowedOrigins(cors.allowedOrigins().toArray(String[]::new))
+                .allowedMethods("GET", "POST", "PUT", "DELETE");
+    }
+}
