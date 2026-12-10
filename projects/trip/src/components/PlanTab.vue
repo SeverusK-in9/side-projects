@@ -67,6 +67,7 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
             <div class="t" :class="{ none: !r.show }">{{ r.show || PIN_EMPTY_TIME[r.kind] }}</div>
             <div>
               <h3><span class="tag 숙소">숙소</span>{{ PIN_LABEL[r.kind] }} · {{ r.pin.name }}</h3>
+              <p v-if="r.note">{{ r.note }}</p>
               <div class="acts">
                 <a
                   :href="mapSearchUrl(r.pin.addr || `${r.pin.name || ''} ${trip.dest || ''}`)"
@@ -75,6 +76,15 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
                   >지도</a
                 >
               </div>
+            </div>
+          </li>
+
+          <!-- 출국 날: 공항 도착 권장 시각 (항공편 시각에서 거꾸로 계산) -->
+          <li v-else-if="r.ap" class="row pin">
+            <div class="t">{{ r.show }}</div>
+            <div>
+              <h3><span class="tag 항공">항공</span>공항 도착</h3>
+              <p>{{ r.note }}</p>
             </div>
           </li>
 

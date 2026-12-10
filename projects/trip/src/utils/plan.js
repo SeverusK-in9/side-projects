@@ -1,5 +1,6 @@
 // 일정 탭 계산: 하루치 일정 줄 만들기(항공편 + 일정 + 숙소 고정 일정), 동선 링크, 텍스트 복사
 import { md, tripDays } from './date.js'
+import { HOME_AIRPORTS } from './cities.js'
 import { n0 } from './money.js'
 import { round10, settle } from './settle.js'
 
@@ -22,6 +23,20 @@ export function tourMeta(it) {
 
 export const byTime = (a, b) => (a.time || '99').localeCompare(b.time || '99')
 
+// ===== 출국 날 시각 계산 =====
+// 공항에는 국제선 2시간 · 국내선 1시간 전에 도착하고, 숙소에서 공항까지는 1시간으로 잡아요.
+// (나중에 지도 작업 때 실제 이동 시간으로 바꿀 수 있어요)
+export const TO_AIRPORT_MIN = 60
+const DOMESTIC = new Set(HOME_AIRPORTS.map((a) => a.code))
+export const airportLeadMin = (f) => (DOMESTIC.has(f.from) && DOMESTIC.has(f.to) ? 60 : 120)
+
+// "10:00" ↔ 600(분). 자정을 넘겨 음수가 되면 계산하지 않아요. (null)
+const toMin = (t) => (/^\d{2}:\d{2}$/.test(t || '') ? +t.slice(0, 2) * 60 + +t.slice(3) : null)
+const fromMin = (m) =>
+  m == null || m < 0
+    ? null
+    : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+
 /**
  * 하루치 일정 줄을 시간순으로 만들어요.
  * - 항공편: 그날 출발하는 편
@@ -34,10 +49,26 @@ export function buildDayRows(day, trip, flights, hotels, items) {
     .filter((f) => f.to === trip.airport || f.dir === '가는 편')
     .sort((a, b) => (b.dep || '').localeCompare(a.dep || ''))[0]
 
+  // 그날 출국(여행지에서 떠나는) 편 중 가장 이른 것 → 공항 도착 시각을 계산해요.
+  const depF = fls
+    .filter((f) => f.dep && (f.from === trip.airport || f.dir === '오는 편'))
+    .sort((a, b) => a.dep.localeCompare(b.dep))[0]
+  const atAirport = depF ? toMin(depF.dep) - airportLeadMin(depF) : null
+  const airportRow =
+    depF && atAirport >= 0
+      ? {
+          key: 'ap-' + depF.id,
+          ap: depF,
+          time: fromMin(atAirport),
+          show: fromMin(atAirport),
+          note: `${depF.from} · 출발 ${airportLeadMin(depF) / 60}시간 전`,
+        }
+      : null
+
   const pins = []
   for (const ho of hotels) {
     if (!ho.in || !ho.out) continue
-    if (day === ho.out) pins.push({ pin: ho, kind: 'out', time: '00:00', show: ho.coutT || '' })
+    if (day === ho.out) pins.push(checkoutPin(ho, atAirport))
     if (ho.in < day && day < ho.out) pins.push({ pin: ho, kind: 'go', time: '00:01', show: '' })
     if (day === ho.in)
       pins.push({
@@ -50,12 +81,33 @@ export function buildDayRows(day, trip, flights, hotels, items) {
   }
 
   return [
+    ...(airportRow ? [airportRow] : []),
     ...fls.map((f) => ({ key: 'fl-' + f.id, fl: f, time: f.dep })),
     ...items
       .filter((x) => x.date === day)
       .map((x) => ({ key: 'it-' + x.id, it: x, time: x.time || '98:00' })),
     ...pins.map((p) => ({ ...p, key: `pin-${p.pin.id}-${p.kind}` })),
   ].sort((a, b) => (a.time || '').localeCompare(b.time || ''))
+}
+
+/**
+ * 체크아웃 줄
+ * - 출국편이 없거나 시간이 넉넉하면: 체크아웃 마감 시각을 맨 위에 보여줘요.
+ * - 마감 시각까지 있으면 비행기를 놓치는 날: 공항 도착 1시간 전으로 당겨서 보여주고 이유를 같이 적어요.
+ */
+function checkoutPin(ho, atAirport) {
+  const pin = { pin: ho, kind: 'out', time: '00:00', show: ho.coutT || '' }
+  const leaveBy = atAirport == null ? null : atAirport - TO_AIRPORT_MIN
+  if (leaveBy == null || leaveBy < 0) return pin
+  const deadline = toMin(ho.coutT)
+  if (deadline != null && deadline <= leaveBy) return pin // 마감 전에 나가도 충분해요.
+  const t = fromMin(leaveBy)
+  return {
+    ...pin,
+    time: t,
+    show: t,
+    note: ho.coutT ? `체크아웃 마감 ${ho.coutT} · 출국 시각 기준` : '출국 시각 기준',
+  }
 }
 
 /** 그날 장소를 순서대로 이은 구글맵 길찾기 링크 (2곳 이상일 때만, 최대 10곳) */

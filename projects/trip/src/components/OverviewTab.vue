@@ -47,7 +47,14 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
           <li v-if="r.pin" class="ov-row pin">
             <span class="t">{{ r.show }}</span>
             <span
-              ><span class="tag 숙소">숙소</span>{{ PIN_LABEL[r.kind] }} · {{ r.pin.name }}</span
+              ><span class="tag 숙소">숙소</span>{{ PIN_LABEL[r.kind] }} · {{ r.pin.name }}
+              <small v-if="r.note">{{ r.note }}</small></span
+            >
+          </li>
+          <li v-else-if="r.ap" class="ov-row pin">
+            <span class="t">{{ r.show }}</span>
+            <span
+              ><span class="tag 항공">항공</span>공항 도착 <small>{{ r.note }}</small></span
             >
           </li>
           <li v-else-if="r.fl" class="ov-row">

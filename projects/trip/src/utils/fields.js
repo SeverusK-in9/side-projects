@@ -2,15 +2,18 @@
 // 항목: { key, label, type, options, tour }
 //  - type: text(기본) / date / time / number / select / area(여러 줄) / currency / bool
 //          payer(결제한 사람) / split(나눌 사람 체크) / localcur(현지 통화 기호 또는 ₩)
+//          city(도시 자동완성) / airline(항공사 자동완성) / code(대문자 코드) / place(구글 장소 검색 버튼)
+//          airport(공항 코드 + 공항 버튼, suggest: 'home' 국내 | 'dest' 도시의 공항 | 'flight' 여행 공항 + 국내)
 //  - tour: true면 분류가 '투어'일 때만 보여요.
+// extra: 화면에 칸은 없지만 같이 저장할 값 (예: 구글 장소 검색으로 얻은 좌표)
 export const FORMS = {
   trip: {
     name: '여행',
     fields: [
       { key: 'title', label: '여행 이름 (예: 오사카 2박 3일)' },
-      { key: 'dest', label: '도시' },
-      { key: 'home', label: '출발 공항 코드' },
-      { key: 'airport', label: '도착 공항 코드' },
+      { key: 'dest', label: '도시', type: 'city' },
+      { key: 'home', label: '출발 공항 코드', type: 'airport', suggest: 'home' },
+      { key: 'airport', label: '도착 공항 코드', type: 'airport', suggest: 'dest' },
       { key: 'start', label: '시작일', type: 'date' },
       { key: 'end', label: '종료일', type: 'date' },
       { key: 'cur', label: '현지 통화', type: 'currency' },
@@ -30,10 +33,10 @@ export const FORMS = {
     name: '항공편',
     fields: [
       { key: 'dir', label: '구분', type: 'select', options: ['가는 편', '오는 편', '기타'] },
-      { key: 'air', label: '항공사' },
-      { key: 'no', label: '편명' },
-      { key: 'from', label: '출발 공항' },
-      { key: 'to', label: '도착 공항' },
+      { key: 'air', label: '항공사', type: 'airline' },
+      { key: 'no', label: '편명 (예: KE787)', type: 'code' },
+      { key: 'from', label: '출발 공항', type: 'airport', suggest: 'flight' },
+      { key: 'to', label: '도착 공항', type: 'airport', suggest: 'flight' },
       { key: 'date', label: '날짜', type: 'date' },
       { key: 'dep', label: '출발 시각', type: 'time' },
       { key: 'arr', label: '도착 시각', type: 'time' },
@@ -42,8 +45,9 @@ export const FORMS = {
   },
   hotels: {
     name: '숙소',
+    extra: ['placeId', 'lat', 'lng'],
     fields: [
-      { key: 'name', label: '숙소 이름' },
+      { key: 'name', label: '숙소 이름', type: 'place', placeType: 'lodging' },
       { key: 'addr', label: '주소' },
       { key: 'in', label: '체크인 날짜', type: 'date' },
       { key: 'cinT', label: '체크인 시각', type: 'time' },
