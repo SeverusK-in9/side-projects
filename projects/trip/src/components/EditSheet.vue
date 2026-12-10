@@ -106,7 +106,7 @@ const searching = ref(false)
 async function onPlaceSearch(f) {
   const name = (form[f.key] || '').trim()
   if (!name) {
-    placeMsg.value = '숙소 이름을 조금이라도 먼저 입력해주세요.'
+    placeMsg.value = '이름을 조금이라도 먼저 입력해주세요.'
     return
   }
   // 도시 이름을 붙여서 같은 이름의 다른 도시 숙소가 섞이지 않게 해요.
@@ -136,8 +136,10 @@ function pickPlace(f, p) {
 }
 
 // 이름을 손으로 고치면 예전에 고른 장소 정보는 지워요. (다른 곳 좌표가 남지 않게)
+// 주소는 화면에 칸이 없는 경우(일정)에만 같이 지워요. (숙소 주소는 사용자가 고칠 수 있는 칸)
 function onPlaceTyped() {
   Object.assign(form, { placeId: '', lat: '', lng: '' })
+  if (form_.extra?.includes('addr')) form.addr = ''
   placeMsg.value = ''
 }
 
@@ -276,7 +278,7 @@ function onDelete() {
           </label>
           <template v-if="API_URL">
             <button type="button" class="lookup" :disabled="searching" @click="onPlaceSearch(f)">
-              🔍 구글에서 숙소 찾기
+              🔍 {{ f.placeType === 'lodging' ? '구글에서 숙소 찾기' : '구글에서 장소 찾기' }}
             </button>
             <small v-if="placeMsg" class="lmsg" role="status">{{ placeMsg }}</small>
             <ul v-if="placeResults.length" class="places">

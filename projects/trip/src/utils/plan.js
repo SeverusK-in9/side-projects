@@ -127,7 +127,7 @@ export function routeLink(rows, trip) {
       if (r.it.meet) add(`${r.it.meet} ${dest}`)
       stops(r.it).forEach((s) => add(`${s} ${dest}`))
       if (r.it.meet) add(`${r.it.meet} ${dest}`)
-    } else if (r.it && r.it.title) add(`${r.it.title} ${dest}`)
+    } else if (r.it && (r.it.addr || r.it.title)) add(r.it.addr || `${r.it.title} ${dest}`)
   }
   if (P.length < 2) return null
 
@@ -145,8 +145,11 @@ export function routeLink(rows, trip) {
   return { url, count: st.length, cut: P.length > 10 }
 }
 
-export const mapSearchUrl = (q) =>
-  'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q)
+// 구글맵 검색 링크. 장소 ID가 있으면 검색 목록 대신 그 장소를 바로 열어요.
+export const mapSearchUrl = (q, placeId) =>
+  'https://www.google.com/maps/search/?api=1&query=' +
+  encodeURIComponent(q) +
+  (placeId ? '&query_place_id=' + encodeURIComponent(placeId) : '')
 
 /** 카톡에 붙여 넣을 일정 요약 텍스트 (정산 결과 포함) */
 export function buildShareText(trip, flights, hotels, items, expenses = []) {

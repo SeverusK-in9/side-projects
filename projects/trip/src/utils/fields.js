@@ -59,11 +59,12 @@ export const FORMS = {
   },
   items: {
     name: '일정',
+    extra: ['addr', 'placeId', 'lat', 'lng'],
     fields: [
       { key: 'date', label: '날짜', type: 'date' },
       { key: 'time', label: '시작 시각', type: 'time' },
       { key: 'endT', label: '종료(해산) 시각', type: 'time', tour: true },
-      { key: 'title', label: '장소 · 할 일 (투어는 상품명)' },
+      { key: 'title', label: '장소 · 할 일 (투어는 상품명)', type: 'place' },
       {
         key: 'cat',
         label: '분류',

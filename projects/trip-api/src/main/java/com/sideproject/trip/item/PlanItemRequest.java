@@ -19,7 +19,11 @@ public record PlanItemRequest(
         @Size(max = 50) String conf,
         @Size(max = 1000) String course,
         @PositiveOrZero BigDecimal cost,
-        @Size(max = 1000) String memo) implements TripChildForm<PlanItem> {
+        @Size(max = 1000) String memo,
+        @Size(max = 300) String addr,
+        @Size(max = 300) String placeId,
+        Double lat,
+        Double lng) implements TripChildForm<PlanItem> {
 
     @Override
     public void applyTo(PlanItem i) {
@@ -34,5 +38,9 @@ public record PlanItemRequest(
         i.setCourse(course);
         i.setCost(cost);
         i.setMemo(memo);
+        i.setAddress(addr);
+        i.setPlaceId(placeId);
+        i.setLat(lat);
+        i.setLng(lng);
     }
 }

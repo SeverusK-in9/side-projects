@@ -59,7 +59,7 @@ const sortedFlights = computed(() =>
       <div v-if="h.memo" class="meta">{{ h.memo }}</div>
       <div class="acts">
         <a
-          :href="mapSearchUrl(h.addr || `${h.name || ''} ${trip.dest || ''}`)"
+          :href="mapSearchUrl(h.addr || `${h.name || ''} ${trip.dest || ''}`, h.placeId)"
           target="_blank"
           rel="noopener"
           >지도</a

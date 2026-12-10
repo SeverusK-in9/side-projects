@@ -52,6 +52,17 @@ public class PlanItem extends TripChild {
     @Column(length = 1000)
     private String memo;
 
+    // 구글 장소 검색으로 고른 장소면 주소 · 장소 ID · 좌표를 같이 저장해요. (지도 핀 · 동선)
+    @Column(length = 300)
+    private String address;
+
+    @Column(length = 300)
+    private String placeId;
+
+    private Double lat;
+
+    private Double lng;
+
     public PlanItem(Trip trip) {
         super(trip);
     }
