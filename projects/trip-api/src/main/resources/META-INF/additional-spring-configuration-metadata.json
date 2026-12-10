@@ -5,6 +5,22 @@
       "type": "java.util.List<java.lang.String>",
       "description": "API 호출을 허용할 화면(프론트엔드) 주소 목록. 쉼표로 여러 개를 적을 수 있어요.",
       "defaultValue": ["http://localhost:5173"]
+    },
+    {
+      "name": "app.aerodatabox.key",
+      "type": "java.lang.String",
+      "description": "항공편 스케줄 API(AeroDataBox) RapidAPI 키. 비어 있으면 편명 조회 기능만 꺼져요."
+    },
+    {
+      "name": "app.aerodatabox.host",
+      "type": "java.lang.String",
+      "description": "AeroDataBox API 주소 (RapidAPI 호스트).",
+      "defaultValue": "aerodatabox.p.rapidapi.com"
+    },
+    {
+      "name": "app.google.key",
+      "type": "java.lang.String",
+      "description": "Google Places API (New) 서버용 키. 비어 있으면 숙소 검색 기능만 꺼져요."
     }
   ]
 }

@@ -6,6 +6,12 @@ spring:
   application:
     name: trip-api
 
+  # 오류 응답 JSON에 message(예: "항공편 조회 키가 설정되지 않았어요")를 넣어서 화면에 보여줄 수 있게 해요.
+  # (Spring Boot 3까지는 server.error.include-message였어요)
+  web:
+    error:
+      include-message: always
+
   # DB 비밀번호 같은 값은 GitHub에 올라가지 않는 .env 파일에서 읽어요. (.env.example 참고)
   config:
     import: optional:file:.env[.properties]
@@ -30,3 +36,12 @@ spring:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+  # 항공편 스케줄 조회 (AeroDataBox, RapidAPI). 키는 .env의 AERODATABOX_KEY (비어 있으면 조회만 꺼져요)
+  aerodatabox:
+    key: ${AERODATABOX_KEY:}
+    host: aerodatabox.p.rapidapi.com
+
+  # 장소(숙소) 검색 (Google Places API (New)). 키는 .env의 GOOGLE_MAPS_KEY (비어 있으면 검색만 꺼져요)
+  google:
+    key: ${GOOGLE_MAPS_KEY:}

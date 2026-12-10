@@ -15,7 +15,10 @@ public record HotelRequest(
         LocalDate out,
         LocalTime coutT,
         @Size(max = 50) String conf,
-        @Size(max = 1000) String memo) implements TripChildForm<Hotel> {
+        @Size(max = 1000) String memo,
+        @Size(max = 300) String placeId,
+        Double lat,
+        Double lng) implements TripChildForm<Hotel> {
 
     @AssertTrue(message = "체크아웃은 체크인과 같거나 뒤여야 해요")
     public boolean isStayValid() {
@@ -32,5 +35,8 @@ public record HotelRequest(
         h.setCheckOutTime(coutT);
         h.setConfirmNo(conf);
         h.setMemo(memo);
+        h.setPlaceId(placeId);
+        h.setLat(lat);
+        h.setLng(lng);
     }
 }
