@@ -39,6 +39,13 @@ export function loadMaps() {
   return loading
 }
 
+// 이동 수단 아이콘 (Routes API의 travelMode)
+export const MODE_ICON = { TRANSIT: '🚇', WALK: '🚶', DRIVE: '🚗' }
+
+// 23 → "23분", 75 → "1시간 15분"
+export const minText = (m) =>
+  m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`
+
 // 분류 태그와 같은 색 (main.css .tag.관광 등)
 export const CAT_COLOR = {
   관광: '#2f7a52',
@@ -52,21 +59,40 @@ export const CAT_COLOR = {
 
 const hasPos = (x) => x && x.lat !== '' && x.lat != null && x.lng !== '' && x.lng != null
 
+// 항공편이 있는 날 지도에 넣을 공항 코드: 도착하는 날은 도착 공항, 떠나는 날은 출발 공항 (여행지 쪽 공항)
+export function flightAirport(f, trip) {
+  if (f.to === trip.airport || f.dir === '가는 편') return f.to || null
+  if (f.from === trip.airport || f.dir === '오는 편') return f.from || null
+  return null
+}
+
 /**
  * 하루치 일정 줄(buildDayRows 결과) → 지도 핀과 동선
  * - 숙소: 'H' 분홍 핀 (출발 · 복귀처럼 같은 숙소가 여러 번 나와도 핀은 하나, 동선에는 처음과 끝 모두)
  * - 일정: 좌표가 있는 것만 1, 2, 3… 번호 핀 (분류 색)
- * 반환: { markers: [{ lat, lng, label, color, title, time }], path: [{ lat, lng }], missing: 좌표 없는 일정 수 }
+ * - 공항: 항공편이 있는 날 '✈' 남색 핀 (좌표는 airportPos(코드)로 받아요. 모르면 빠져요)
+ * 반환: { markers: [{ lat, lng, label, color, title, time }], path: [{ lat, lng, label }], missing: 좌표 없는 일정 수 }
  */
-export function buildMapPoints(rows) {
+export function buildMapPoints(rows, trip = {}, airportPos = () => null) {
   const markers = []
   const path = []
   const seenHotel = new Set()
   let n = 0
   let missing = 0
 
+  const seenAirport = new Set()
   for (const r of rows) {
-    if (r.pin) {
+    if (r.fl) {
+      const code = flightAirport(r.fl, trip)
+      const ap = code && airportPos(code)
+      if (!ap) continue
+      const pos = { lat: +ap.lat, lng: +ap.lng }
+      if (!seenAirport.has(code)) {
+        seenAirport.add(code)
+        markers.push({ ...pos, label: '✈', color: '#1d2b5a', title: `${code} 공항`, time: '' })
+      }
+      path.push({ ...pos, label: '✈' })
+    } else if (r.pin) {
       const ho = r.pin
       if (!hasPos(ho)) continue
       const pos = { lat: +ho.lat, lng: +ho.lng }
@@ -74,7 +100,7 @@ export function buildMapPoints(rows) {
         seenHotel.add(ho.id)
         markers.push({ ...pos, label: 'H', color: CAT_COLOR.숙소, title: ho.name, time: '' })
       }
-      path.push(pos)
+      path.push({ ...pos, label: 'H' })
     } else if (r.it) {
       if (!hasPos(r.it)) {
         missing++
@@ -89,7 +115,7 @@ export function buildMapPoints(rows) {
         title: r.it.title,
         time: r.it.time || '',
       })
-      path.push(pos)
+      path.push({ ...pos, label: String(n) })
     }
   }
   // 같은 자리가 연달아 나오면(숙소 출발 → 숙소) 동선에서 하나로 줄여요.

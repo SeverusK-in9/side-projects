@@ -1,6 +1,6 @@
 <!-- 일정 탭: Day 칩으로 날짜를 고르고, 그날 일정을 시간순으로 보여줘요. -->
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { md, tripDays } from '@/utils/date.js'
 import { curOf, n0, wonText } from '@/utils/money.js'
 import {
@@ -8,12 +8,9 @@ import {
   PIN_LABEL,
   buildDayRows,
   mapSearchUrl,
-  routeLink,
   stops,
   tourMeta,
 } from '@/utils/plan.js'
-import { MAPS_KEY, buildMapPoints } from '@/utils/maps.js'
-import TripMap from './TripMap.vue'
 
 const props = defineProps({
   trip: { type: Object, required: true },
@@ -33,14 +30,6 @@ const rows = computed(() =>
     ? buildDayRows(current.value, props.trip, props.flights, props.hotels, props.items)
     : [],
 )
-const route = computed(() => routeLink(rows.value, props.trip))
-
-// ===== 지도 =====
-// 펼침/접힘은 이 브라우저에 기억해요. (다음에 열어도 그대로)
-const MAP_KEY = 'planner.mapOpen'
-const mapOpen = ref(localStorage.getItem(MAP_KEY) === '1')
-watch(mapOpen, (v) => localStorage.setItem(MAP_KEY, v ? '1' : '0'))
-const mapPoints = computed(() => buildMapPoints(rows.value))
 
 const sym = computed(() => curOf(props.trip.cur).sym)
 const dayTotal = computed(() =>
@@ -69,38 +58,6 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
     </p>
 
     <template v-else>
-      <!-- 지도 버튼 줄: 앱 안 지도 펼치기(지도 키가 있을 때) + 구글맵 앱으로 동선 열기(장소 2곳 이상일 때) -->
-      <div v-if="MAPS_KEY || route" class="mapbar">
-        <button
-          v-if="MAPS_KEY"
-          type="button"
-          class="mapb"
-          :aria-expanded="String(mapOpen)"
-          @click="mapOpen = !mapOpen"
-        >
-          🗺 {{ mapOpen ? '지도 접기' : '지도 보기' }}
-        </button>
-        <a v-if="route" class="mapb" :href="route.url" target="_blank" rel="noopener">
-          🧭 구글맵으로 동선 보기
-          <small>{{ route.count }}곳{{ route.cut ? ' (앞 10곳)' : '' }}</small>
-        </a>
-      </div>
-      <template v-if="MAPS_KEY">
-        <template v-if="mapOpen">
-          <TripMap
-            v-if="mapPoints.markers.length"
-            :markers="mapPoints.markers"
-            :path="mapPoints.path"
-          />
-          <p v-else class="map-note">
-            이 날은 지도에 표시할 장소가 없어요. 일정이나 숙소를 🔍 구글 검색으로 고르면 지도에
-            나와요.
-          </p>
-          <p v-if="mapPoints.markers.length && mapPoints.missing" class="map-note">
-            지도에 안 보이는 일정 {{ mapPoints.missing }}개 · 수정에서 🔍 장소 찾기로 고르면 나와요.
-          </p>
-        </template>
-      </template>
       <ul v-if="rows.length" class="list">
         <!-- 한 줄의 종류(숙소 고정 / 항공편 / 일정)에 따라 다른 모양으로 그려요. -->
         <template v-for="r in rows" :key="r.key">
@@ -234,38 +191,6 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
 }
 .days button[aria-pressed='true'] small {
   color: #c9cfe6;
-}
-.mapbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-.mapb {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  text-decoration: none;
-  border: 1px solid var(--line);
-  background: var(--card);
-  color: var(--ink);
-  border-radius: 999px;
-  padding: 8px 16px;
-  min-height: 40px;
-  font-size: 14px;
-  font-weight: 500;
-}
-.mapb small {
-  color: var(--mut);
-  font-size: 12px;
-}
-.mapb[aria-expanded='true'] {
-  border-color: var(--ind);
-}
-.map-note {
-  margin: 8px 0 0;
-  color: var(--mut);
-  font-size: 13px;
 }
 .row.tour {
   background: light-dark(#eef1fb, #1a2140);

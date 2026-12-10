@@ -3,11 +3,13 @@
 <!-- 핀 목록이 바뀔 때마다 핀과 선을 지우고 다시 그려요. (jQuery 플러그인에 요소를 넘기는 것과 비슷) -->
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { MAP_ID, loadMaps } from '@/utils/maps.js'
+import { MAP_ID, MODE_ICON, loadMaps, minText } from '@/utils/maps.js'
 
 const props = defineProps({
   markers: { type: Array, required: true }, // [{ lat, lng, label, color, title, time }]
   path: { type: Array, required: true }, // [{ lat, lng }]
+  // 구간별 실제 경로 (path[i] → path[i+1]). 없으면(null) 점선 직선으로 이어요.
+  legs: { type: Array, default: null }, // [{ mode, minutes, polyline }]
 })
 
 const el = ref(null) // 지도를 그릴 div (template의 ref="el")
@@ -21,13 +23,18 @@ let info = null
 onMounted(async () => {
   try {
     const maps = await loadMaps()
-    const [{ Map, InfoWindow, Polyline }, { AdvancedMarkerElement }, { LatLngBounds }] =
-      await Promise.all([
-        maps.importLibrary('maps'),
-        maps.importLibrary('marker'),
-        maps.importLibrary('core'),
-      ])
-    lib = { InfoWindow, Polyline, AdvancedMarkerElement, LatLngBounds, maps }
+    const [
+      { Map, InfoWindow, Polyline },
+      { AdvancedMarkerElement },
+      { LatLngBounds },
+      { encoding },
+    ] = await Promise.all([
+      maps.importLibrary('maps'),
+      maps.importLibrary('marker'),
+      maps.importLibrary('core'),
+      maps.importLibrary('geometry'), // 압축된 경로 문자열(polyline)을 좌표로 풀 때 써요.
+    ])
+    lib = { InfoWindow, Polyline, AdvancedMarkerElement, LatLngBounds, encoding, maps }
     map = new Map(el.value, {
       mapId: MAP_ID,
       center: { lat: 33.59, lng: 130.4 },
@@ -46,7 +53,7 @@ onMounted(async () => {
 })
 
 // 날짜를 바꾸거나 일정을 고치면 다시 그려요.
-watch(() => [props.markers, props.path], draw, { deep: true })
+watch(() => [props.markers, props.path, props.legs], draw, { deep: true })
 
 function draw() {
   if (!map) return
@@ -55,22 +62,15 @@ function draw() {
   info.close()
   if (!props.markers.length) return
 
-  // 동선: 남색 점선 (선 대신 일정한 간격의 점을 반복해서 그려요)
-  if (props.path.length > 1) {
-    drawn.push(
-      new lib.Polyline({
-        map,
-        path: props.path,
-        strokeOpacity: 0,
-        icons: [
-          {
-            icon: { path: 'M 0,-1 0,1', strokeOpacity: 0.9, strokeColor: '#1d2b5a', scale: 3 },
-            offset: '0',
-            repeat: '12px',
-          },
-        ],
-      }),
-    )
+  // 동선: 구간마다 실제 경로(있으면) 또는 점선 직선
+  for (let i = 0; i + 1 < props.path.length; i++) {
+    const leg = props.legs?.[i]
+    const line = leg?.polyline
+      ? lib.encoding.decodePath(leg.polyline)
+      : [props.path[i], props.path[i + 1]]
+    drawn.push(routeLine(line, leg?.polyline ? leg.mode : null))
+    // 짧은 구간(1km 미만)은 핀을 가리지 않게 지도 위 시간 표시를 생략해요. (아래 요약에는 나와요)
+    if (leg?.minutes && (leg.meters ?? 0) >= 1000) drawn.push(legChip(line, leg))
   }
 
   // 핀: 동그란 배지 (분류 색 + 흰 글자)
@@ -87,6 +87,7 @@ function draw() {
       content: dot,
       title: m.title,
       gmpClickable: true,
+      zIndex: 10, // 핀은 항상 시간 표시보다 위에
     })
     // 핀 클릭: Google 권장 방식인 'gmp-click' 이벤트 (예전 addListener('click')는 경고가 나와요)
     marker.addEventListener('gmp-click', () => {
@@ -104,6 +105,40 @@ function draw() {
   } else {
     map.fitBounds(bounds, 48)
   }
+}
+
+// 경로 선: 대중교통 · 차는 남색 실선, 도보는 남색 촘촘한 점선, 경로를 모르면 흐린 점선 직선
+const NAVY = '#1d2b5a'
+const dots = (gap, opacity) => ({
+  strokeOpacity: 0,
+  icons: [
+    {
+      icon: { path: 'M 0,-1 0,1', strokeOpacity: opacity, strokeColor: NAVY, scale: 3 },
+      offset: '0',
+      repeat: gap,
+    },
+  ],
+})
+function routeLine(path, mode) {
+  const style =
+    mode === 'TRANSIT' || mode === 'DRIVE'
+      ? { strokeColor: NAVY, strokeOpacity: 0.85, strokeWeight: 5 }
+      : mode === 'WALK'
+        ? dots('8px', 0.9)
+        : dots('12px', 0.5)
+  return new lib.Polyline({ map, path, ...style })
+}
+
+// 구간 위에 붙는 "🚇 23분" 표시
+// 가운데가 아니라 출발점 쪽 40% 지점에 놓아요. 같은 길을 갔다가 돌아오는 두 구간의 표시가
+// 길의 양쪽으로 나뉘어서 겹치지 않아요.
+function legChip(path, leg) {
+  const mid = path[Math.floor((path.length - 1) * 0.4)]
+  const chip = document.createElement('div')
+  chip.className = 'trip-leg'
+  chip.textContent = `${MODE_ICON[leg.mode] || ''} ${minText(leg.minutes)}`
+  chip.style.transform = 'translateY(50%)'
+  return new lib.AdvancedMarkerElement({ map, position: mid, content: chip, zIndex: 1 })
 }
 
 // 핀을 눌렀을 때 뜨는 말풍선 (사용자가 입력한 글자는 HTML로 해석되지 않게 바꿔서 넣어요)
@@ -161,6 +196,18 @@ onBeforeUnmount(() => {
     sans-serif;
   text-align: center;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+}
+.trip-leg {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #e6e8ef;
+  color: #151a2e;
+  font:
+    700 12px/18px 'IBM Plex Sans KR',
+    sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
 }
 .trip-info {
   font:

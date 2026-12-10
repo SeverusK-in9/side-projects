@@ -97,3 +97,18 @@ export async function searchPlaces(q, type) {
   }
   return res.json()
 }
+
+// ===== 구간별 이동 경로 =====
+// 순서대로 이을 지점 [{ lat, lng }] → 구간마다 { mode, minutes, meters, polyline }
+export async function routeLegs(points) {
+  const res = await fetch(`${API_URL}/api/route-legs`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ points: points.map(({ lat, lng }) => ({ lat, lng })) }),
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.message || `경로 조회 실패 (${res.status})`)
+  }
+  return res.json()
+}
