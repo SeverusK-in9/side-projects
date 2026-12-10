@@ -18,13 +18,14 @@ spring:
       ddl-auto: update
     # 실행되는 SQL을 콘솔에 보기 좋게 찍어줘요.
     show-sql: true
+    # properties는 Hibernate에 그대로 넘기는 "키: 값" 묶음이에요.
+    # 키 이름 자체에 점(.)이 들어가므로 [ ]로 감싸서 한 덩어리 키라고 알려줘요.
     properties:
-      hibernate:
-        format_sql: true
+      "[hibernate.format_sql]": true
     # 화면을 그릴 때까지 DB 연결을 붙잡아두는 기능. API 서버에서는 꺼두는 게 권장돼요.
     open-in-view: false
 
-# React 개발 서버에서 API를 호출할 수 있게 허용할 주소
+# React 개발 서버에서 API를 호출할 수 있게 허용할 주소 (config/CorsProperties.java와 연결돼요)
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
