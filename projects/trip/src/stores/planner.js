@@ -1,13 +1,20 @@
 // 플래너 데이터 저장소 (Pinia)
 // 여행, 항공편, 숙소, 일정, 준비물, 지출을 한곳에 모아두고 화면들이 같이 써요.
-// Spring으로 치면 화면들이 같이 쓰는 싱글톤 @Service + 저장소 역할이에요.
-// 지금은 이 브라우저(localStorage)에 저장하고, 나중에 이 파일 안쪽만 Spring API 호출로 바꿔요.
+// Spring으로 치면 화면들이 같이 쓰는 싱글톤 @Service 역할이에요.
+//
+// 저장 위치는 두 가지예요.
+//  - VITE_API_URL 설정이 있으면: Spring Boot 서버(DB)에 저장 (api/planner.js)
+//  - 없으면: 이 브라우저(localStorage)에 저장 (GitHub Pages 데모용)
+// 화면은 어느 쪽인지 몰라도 돼요. 아래 함수들만 쓰면 돼요.
 import { ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { todayStr } from '@/utils/date.js'
+import * as api from '@/api/planner.js'
 import { SAMPLE } from './sample.js'
 
-const KEY = 'planner.v1'
+const KEY = 'planner.v1' // 브라우저 저장 모드의 데이터
+const LAST_KEY = 'planner.lastTrip' // 서버 모드에서 마지막으로 본 여행
+const USE_API = !!api.API_URL
 
 // 여행에 딸린 목록들 (각 항목은 trip 필드에 여행 id를 갖고 있어요. DB의 외래키와 같아요)
 export const COLLECTIONS = ['flights', 'hotels', 'items', 'check', 'expenses']
@@ -27,34 +34,47 @@ export const BLANK_TRIP = {
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 
-function load() {
-  const empty = {
-    lastTripId: null,
-    trips: [],
-    flights: [],
-    hotels: [],
-    items: [],
-    check: [],
-    expenses: [],
-  }
+const emptyData = () => ({
+  lastTripId: null,
+  trips: [],
+  flights: [],
+  hotels: [],
+  items: [],
+  check: [],
+  expenses: [],
+})
+
+function loadLocal() {
   try {
     const saved = localStorage.getItem(KEY)
-    if (saved) return { ...empty, ...JSON.parse(saved) }
+    if (saved) return { ...emptyData(), ...JSON.parse(saved) }
   } catch {
     // 저장소를 못 쓰는 환경(시크릿 모드 등)이면 예시로 시작
   }
   return structuredClone(SAMPLE)
 }
 
-export const usePlannerStore = defineStore('planner', () => {
-  const data = ref(load())
+function readLast() {
+  try {
+    return localStorage.getItem(LAST_KEY)
+  } catch {
+    return null
+  }
+}
 
-  // data 안의 무엇이든 바뀌면 통째로 저장해요. (deep: 안쪽 값 변경까지 감시)
+export const usePlannerStore = defineStore('planner', () => {
+  // 서버 모드에서는 화면에 보여줄 복사본(캐시)이에요. 원본은 DB에 있어요.
+  const data = ref(USE_API ? { ...emptyData(), lastTripId: readLast() } : loadLocal())
+  const mode = USE_API ? 'api' : 'local'
+  const error = ref('') // 서버 저장 실패 같은 오류 문구 (화면 위에 띄워요)
+
+  // 브라우저 저장 모드: data 안의 무엇이든 바뀌면 통째로 저장해요. (deep: 안쪽 값 변경까지 감시)
   watch(
     data,
     (value) => {
       try {
-        localStorage.setItem(KEY, JSON.stringify(value))
+        if (USE_API) localStorage.setItem(LAST_KEY, value.lastTripId || '')
+        else localStorage.setItem(KEY, JSON.stringify(value))
       } catch {
         // 저장 실패는 무시 (화면은 그대로 동작)
       }
@@ -62,7 +82,49 @@ export const usePlannerStore = defineStore('planner', () => {
     { deep: true },
   )
 
-  // ===== 조회 =====
+  // 서버 호출을 감싸서 실패하면 오류 문구를 남겨요. (try-catch를 함수마다 쓰지 않으려고)
+  async function call(job) {
+    try {
+      const result = await job()
+      error.value = ''
+      return result
+    } catch (e) {
+      console.error(e)
+      error.value = '서버에 저장하지 못했어요. 서버가 켜져 있는지 확인해주세요.'
+      throw e
+    }
+  }
+
+  // ===== 처음 불러오기 =====
+  // 서버 모드: 여행 목록만 먼저 받아요. 항목들은 여행을 열 때(loadTrip) 받아요.
+  async function init() {
+    if (!USE_API) return
+    try {
+      data.value.trips = await api.fetchTrips()
+    } catch (e) {
+      console.error(e)
+      error.value = '서버에 연결할 수 없어요. trip-api 서버가 켜져 있는지 확인해주세요.'
+    }
+  }
+
+  // 여행 하나의 항목 5종류를 한 번에(병렬로) 받아서 캐시에 넣어요.
+  const loaded = new Set()
+  async function loadTrip(tripId) {
+    if (!USE_API || !tripId || loaded.has(tripId)) return
+    loaded.add(tripId)
+    try {
+      const lists = await Promise.all(COLLECTIONS.map((col) => api.fetchList(col, tripId)))
+      COLLECTIONS.forEach((col, i) => {
+        data.value[col] = [...data.value[col].filter((x) => x.trip !== tripId), ...lists[i]]
+      })
+    } catch (e) {
+      loaded.delete(tripId) // 다음에 다시 시도
+      console.error(e)
+      error.value = '여행 내용을 불러오지 못했어요.'
+    }
+  }
+
+  // ===== 조회 (캐시에서 바로 꺼내요) =====
   const getTrip = (id) => data.value.trips.find((t) => t.id === id) || null
   const listOf = (col, tripId) => data.value[col].filter((x) => x.trip === tripId)
   const getDoc = (col, id) => data.value[col].find((x) => x.id === id) || null
@@ -84,13 +146,30 @@ export const usePlannerStore = defineStore('planner', () => {
     data.value.lastTripId = id
   }
 
+  // 캐시의 한 건을 서버가 돌려준 값으로 바꿔요.
+  function replaceIn(col, doc) {
+    const list = data.value[col]
+    const i = list.findIndex((x) => x.id === doc.id)
+    if (i >= 0) list[i] = doc
+    else list.push(doc)
+  }
+
   // ===== 여행 =====
-  function updateTrip(id, fields) {
-    Object.assign(getTrip(id), fields)
+  // 아래 함수들은 모두 async예요. 서버 모드에서는 저장이 끝난 뒤에 화면 데이터가 바뀌어요.
+  async function updateTrip(id, fields) {
+    if (!USE_API) return Object.assign(getTrip(id), fields)
+    // PUT은 전체 값을 보내야 해서 지금 값에 바뀐 값만 덮어서 보내요.
+    const saved = await call(() => api.updateTrip(id, { ...getTrip(id), ...fields }))
+    replaceIn('trips', saved)
   }
 
   // 새 여행을 만들 때 지금 여행의 준비물 목록을 체크 해제해서 복사해요.
-  function createTrip(fields, copyCheckFrom) {
+  async function createTrip(fields, copyCheckFrom) {
+    if (USE_API) {
+      const saved = await call(() => api.createTrip({ ...BLANK_TRIP, ...fields }, copyCheckFrom))
+      data.value.trips.push(saved)
+      return saved.id
+    }
     const id = uid()
     data.value.trips.push({ ...BLANK_TRIP, ...fields, id, ts: Date.now() })
     if (copyCheckFrom) {
@@ -107,8 +186,9 @@ export const usePlannerStore = defineStore('planner', () => {
     return id
   }
 
-  // 여행을 지우면 딸린 항목도 모두 지워요. (DB의 ON DELETE CASCADE)
-  function deleteTrip(id) {
+  // 여행을 지우면 딸린 항목도 모두 지워요. (서버는 DB의 ON DELETE CASCADE가 처리)
+  async function deleteTrip(id) {
+    if (USE_API) await call(() => api.deleteTrip(id))
     data.value.trips = data.value.trips.filter((t) => t.id !== id)
     for (const col of COLLECTIONS) data.value[col] = data.value[col].filter((x) => x.trip !== id)
     if (data.value.lastTripId === id) data.value.lastTripId = null
@@ -116,7 +196,16 @@ export const usePlannerStore = defineStore('planner', () => {
 
   // ===== 항공편 · 숙소 · 일정 · 준비물 · 지출 =====
   // id가 있으면 수정, 없으면 새로 추가 (JPA의 save와 비슷)
-  function saveDoc(col, tripId, id, fields) {
+  async function saveDoc(col, tripId, id, fields) {
+    if (USE_API) {
+      const saved = await call(() =>
+        id
+          ? api.updateDoc(col, tripId, id, { ...getDoc(col, id), ...fields })
+          : api.createDoc(col, tripId, fields),
+      )
+      replaceIn(col, saved)
+      return saved.id
+    }
     if (id) {
       Object.assign(getDoc(col, id), fields)
       return id
@@ -126,12 +215,17 @@ export const usePlannerStore = defineStore('planner', () => {
     return nid
   }
 
-  function removeDoc(col, id) {
+  async function removeDoc(col, id) {
+    if (USE_API) await call(() => api.deleteDoc(col, getDoc(col, id).trip, id))
     data.value[col] = data.value[col].filter((x) => x.id !== id)
   }
 
   return {
     data,
+    mode,
+    error,
+    init,
+    loadTrip,
     getTrip,
     listOf,
     getDoc,

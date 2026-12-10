@@ -1,0 +1,99 @@
+// Spring Boot 서버(trip-api)와 주고받는 부분만 모아둔 파일
+// 화면은 이 파일을 직접 쓰지 않고 stores/planner.js를 거쳐요. (Controller → Service → 여기가 DAO 역할)
+//
+// 서버와 화면의 값 모양이 조금 달라서 여기서 맞춰줘요.
+//  - id: 서버는 숫자(1), 화면은 주소(/trips/1)와 비교하기 쉽게 문자열('1')
+//  - 빈 값: 서버는 null, 화면 입력칸은 '' (빈 문자열)
+
+export const API_URL = import.meta.env.VITE_API_URL // 없으면 브라우저 저장 모드
+
+// ===== 값 모양 바꾸기 =====
+
+// 서버 → 화면: id는 문자열로, null은 ''로
+function fromServer(doc) {
+  const out = {}
+  for (const [k, v] of Object.entries(doc)) out[k] = v === null ? '' : v
+  out.id = String(doc.id)
+  if (doc.trip != null) out.trip = String(doc.trip)
+  return out
+}
+
+// 화면 → 서버: ''는 null로, 화면에서만 쓰는 값(id, trip, ts)은 빼고 보내요.
+function toServer(doc) {
+  const out = {}
+  for (const [k, v] of Object.entries(doc)) {
+    if (k === 'id' || k === 'trip' || k === 'ts') continue
+    out[k] = v === '' ? null : v
+  }
+  return out
+}
+
+// ===== fetch 공통 =====
+
+async function request(method, path, body) {
+  // 보낼 값이 있을 때(POST · PUT)만 JSON 본문을 붙여요.
+  const options = body
+    ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+    : { method }
+  const res = await fetch(API_URL + path, options)
+  if (!res.ok) throw new Error(`${method} ${path} → ${res.status}`)
+  return res.status === 204 ? null : res.json()
+}
+
+// ===== 여행 =====
+
+export const fetchTrips = async () => (await request('GET', '/api/trips')).map(fromServer)
+
+export const createTrip = async (fields, copyCheckFrom) =>
+  fromServer(
+    await request(
+      'POST',
+      '/api/trips' + (copyCheckFrom ? `?copyCheckFrom=${copyCheckFrom}` : ''),
+      toServer(fields),
+    ),
+  )
+
+export const updateTrip = async (id, fields) =>
+  fromServer(await request('PUT', `/api/trips/${id}`, toServer(fields)))
+
+export const deleteTrip = (id) => request('DELETE', `/api/trips/${id}`)
+
+// ===== 여행에 딸린 목록 (col: flights · hotels · items · check · expenses) =====
+
+export const fetchList = async (col, tripId) =>
+  (await request('GET', `/api/trips/${tripId}/${col}`)).map(fromServer)
+
+export const createDoc = async (col, tripId, fields) =>
+  fromServer(await request('POST', `/api/trips/${tripId}/${col}`, toServer(fields)))
+
+export const updateDoc = async (col, tripId, id, fields) =>
+  fromServer(await request('PUT', `/api/trips/${tripId}/${col}/${id}`, toServer(fields)))
+
+export const deleteDoc = (col, tripId, id) => request('DELETE', `/api/trips/${tripId}/${col}/${id}`)
+
+// ===== 항공편 스케줄 조회 (편명 + 날짜) =====
+// 서버가 외부 API(AeroDataBox)를 대신 불러줘요. 못 찾으면 null
+export async function lookupFlight(no, date) {
+  const res = await fetch(
+    `${API_URL}/api/flight-lookup?no=${encodeURIComponent(no)}&date=${encodeURIComponent(date)}`,
+  )
+  if (res.status === 404) return null
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.message || `조회 실패 (${res.status})`)
+  }
+  return res.json()
+}
+
+// ===== 장소 검색 (숙소 등) =====
+// 서버가 Google Places API를 대신 불러줘요. 결과: [{ placeId, name, addr, lat, lng }]
+export async function searchPlaces(q, type) {
+  const params = new URLSearchParams({ q })
+  if (type) params.set('type', type)
+  const res = await fetch(`${API_URL}/api/place-search?${params}`)
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.message || `검색 실패 (${res.status})`)
+  }
+  return res.json()
+}

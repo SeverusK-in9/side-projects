@@ -75,6 +75,7 @@ watch(
   (id) => {
     day.value = null
     if (trip.value) store.rememberTrip(id)
+    store.loadTrip(id) // 서버 모드: 이 여행의 항공편 · 일정 등을 받아와요. (이미 받았으면 건너뜀)
   },
   { immediate: true },
 )
@@ -134,13 +135,22 @@ function openEdit(kind, id) {
   sheet.value = { kind, id, doc, defaults: {} }
 }
 
-function onSave(fields) {
+// 저장 · 삭제는 서버 응답을 기다려요(async/await). 실패하면 시트를 닫지 않아서 입력한 내용이 남아 있어요.
+async function onSave(fields) {
   const { kind, id } = sheet.value
-  sheet.value = null
+  try {
+    await save(kind, id, fields)
+    sheet.value = null
+  } catch {
+    // 오류 문구는 store.error로 화면 위에 보여줘요.
+  }
+}
+
+async function save(kind, id, fields) {
   if (kind === 'trip') {
-    store.updateTrip(trip.value.id, fields)
+    await store.updateTrip(trip.value.id, fields)
   } else if (kind === 'newtrip') {
-    const nid = store.createTrip(
+    const nid = await store.createTrip(
       { ...fields, title: fields.title || `${fields.dest || '새'} 여행`, members: ['나'] },
       trip.value?.id,
     )
@@ -150,21 +160,28 @@ function onSave(fields) {
     if (kind === 'expenses' && !id && fields.cur !== '₩' && rate.value) {
       fields.rate = rate.value
     }
-    store.saveDoc(kind, trip.value.id, id, fields)
+    await store.saveDoc(kind, trip.value.id, id, fields)
     if (kind === 'items' && fields.date) day.value = fields.date // 추가한 날짜로 이동
   }
 }
 
-function onDelete() {
+async function onDelete() {
   const { kind, id } = sheet.value
-  sheet.value = null
-  if (kind === 'trip') {
-    store.deleteTrip(trip.value.id)
-    router.replace('/')
-  } else {
-    store.removeDoc(kind, id)
+  try {
+    if (kind === 'trip') {
+      await store.deleteTrip(trip.value.id)
+      router.replace('/')
+    } else {
+      await store.removeDoc(kind, id)
+    }
+    sheet.value = null
+  } catch {
+    // 오류 문구는 store.error로 보여줘요.
   }
 }
+
+// 시트 없이 바로 저장하는 동작(일행 · 준비물)은 실패해도 오류 문구만 보여주면 돼요.
+const quiet = (promise) => promise.catch(() => {})
 
 function pickTrip(id) {
   listOpen.value = false
@@ -173,16 +190,18 @@ function pickTrip(id) {
 
 // ===== 일행 =====
 const addMember = (name) =>
-  store.updateTrip(trip.value.id, { members: [...(trip.value.members || []), name] })
+  quiet(store.updateTrip(trip.value.id, { members: [...(trip.value.members || []), name] }))
 const removeMember = (name) =>
-  store.updateTrip(trip.value.id, {
-    members: (trip.value.members || []).filter((m) => m !== name),
-  })
+  quiet(
+    store.updateTrip(trip.value.id, {
+      members: (trip.value.members || []).filter((m) => m !== name),
+    }),
+  )
 
 // ===== 준비물 =====
-const addCheck = (text) => store.saveDoc('check', trip.value.id, null, { text, done: false })
-const toggleCheck = (id, done) => store.saveDoc('check', trip.value.id, id, { done })
-const removeCheck = (id) => store.removeDoc('check', id)
+const addCheck = (text) => quiet(store.saveDoc('check', trip.value.id, null, { text, done: false }))
+const toggleCheck = (id, done) => quiet(store.saveDoc('check', trip.value.id, id, { done }))
+const removeCheck = (id) => quiet(store.removeDoc('check', id))
 
 // ===== 일정 텍스트 복사 =====
 const copyLabel = ref('일정 텍스트 복사')
@@ -213,6 +232,8 @@ async function copyText() {
   />
 
   <main class="wrap">
+    <p v-if="store.error" class="err" role="alert">{{ store.error }}</p>
+
     <!-- 여행이 하나도 없을 때 -->
     <template v-if="!trip">
       <p class="empty">아직 여행이 없어요. 첫 여행을 만들어보세요!</p>
@@ -269,7 +290,7 @@ async function copyText() {
       />
 
       <footer>
-        <span>이 브라우저에 저장돼요</span>
+        <span>{{ store.mode === 'api' ? '서버(DB)에 저장돼요' : '이 브라우저에 저장돼요' }}</span>
         <button type="button" @click="copyText">{{ copyLabel }}</button>
       </footer>
     </template>
@@ -298,6 +319,15 @@ async function copyText() {
 </template>
 
 <style scoped>
+.err {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--plumbg);
+  color: var(--plum);
+  font-size: 14px;
+  font-weight: 500;
+}
 footer {
   border-top: 1px solid var(--line);
   margin-top: 28px;

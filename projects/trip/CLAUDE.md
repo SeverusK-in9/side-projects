@@ -7,7 +7,7 @@
 - 프론트: **Vue 3 + Vite + Vue Router + Pinia** (JavaScript) — 이 폴더 `projects/trip`
 - 백엔드: **Spring Boot + JPA + PostgreSQL** — `projects/trip-api` (예정). 로그인·권한도 Spring에서 처리.
 - 배포: 프론트 GitHub Pages, 서버 Render, DB Neon (예정)
-- API 연결 전까지는 Pinia 저장소 + localStorage(`planner.v1`)에 저장한다.
+- 저장 위치: `.env.local`에 `VITE_API_URL`(예: `http://localhost:8081`)이 있으면 trip-api(DB), 없으면 localStorage(`planner.v1`, GitHub Pages 데모). 화면은 `stores/planner.js` 함수만 쓰고, 서버 호출은 `api/planner.js`에 모은다.
 - 탭 5개: **한눈에(보기 전용, 기본 탭)** | 일정(입력·수정) | 항공·숙소 | 정산 | 준비물. 화면 최대 폭은 프로토타입의 760px 대신 **1080px**(사용자 요청).
 - 사용자는 SI 6년 차 Java 개발자. Vue는 처음이라 JSP/jQuery/Spring과 비교하며 단계별로 설명.
 
