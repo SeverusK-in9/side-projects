@@ -280,14 +280,17 @@ async function copyText() {
     :trip="shownTrip"
     :has-trip="!!trip"
     :can-edit="canEdit"
-    :can-share="store.mode === 'api'"
+    :can-share="store.mode === 'api' && store.online"
     @open-list="listOpen = true"
     @edit-trip="openEdit('trip')"
     @share="shareOpen = true"
   />
 
   <main class="wrap">
-    <p v-if="store.error" class="err" role="alert">{{ store.error }}</p>
+    <p v-if="store.mode === 'api' && !store.online" class="err" role="status">
+      오프라인이에요. 마지막으로 불러온 내용을 보여줘요. 고치려면 인터넷에 연결해주세요.
+    </p>
+    <p v-else-if="store.error" class="err" role="alert">{{ store.error }}</p>
 
     <!-- 서버 모드에서 로그인 전 -->
     <LoginCard v-if="store.needLogin" />

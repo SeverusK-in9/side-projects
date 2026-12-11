@@ -124,7 +124,22 @@ export const usePlannerStore = defineStore('planner', () => {
     reset()
   }
 
+  // ===== 인터넷 연결 =====
+  // 오프라인이면 서비스 워커가 저장해 둔 마지막 내용을 보여주고, 고치는 버튼은 숨겨요.
+  const online = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => (online.value = true))
+    window.addEventListener('offline', () => (online.value = false))
+  }
+
+  // 로그아웃 · 출입증 만료: 이 기기에 저장해 둔 여행 내용(서비스 워커 캐시)도 지워요.
+  // (같은 기기에서 다른 사람이 로그인해도 이전 사람의 여행이 보이지 않게)
+  function clearOfflineCopy() {
+    if (typeof caches !== 'undefined') caches.delete('trip-api').catch(() => {})
+  }
+
   function reset() {
+    clearOfflineCopy()
     user.value = null
     needLogin.value = true
     connected.value = false
@@ -249,7 +264,8 @@ export const usePlannerStore = defineStore('planner', () => {
 
   // ===== 권한 =====
   // 브라우저 저장 모드는 혼자 쓰니까 언제나 편집 · 주인이에요.
-  const canEdit = (trip) => !USE_API || !trip || trip.role !== 'viewer'
+  // 서버 모드에서 오프라인이면 저장할 수 없으니 보기만 해요.
+  const canEdit = (trip) => !USE_API || ((!trip || trip.role !== 'viewer') && online.value)
   const isOwner = (trip) => !USE_API || trip?.role === 'owner'
 
   // ===== 공유 (서버 모드) =====
@@ -321,6 +337,7 @@ export const usePlannerStore = defineStore('planner', () => {
     mode,
     error,
     connected,
+    online,
     user,
     needLogin,
     login,

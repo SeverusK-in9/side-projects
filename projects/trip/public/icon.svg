@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 나의 여행 플래너 아이콘: 보딩패스 남색 바탕 + 헤더의 매화 (가운데 80% 안에 그려서 마스크 아이콘으로도 써요) -->
+  <rect width="512" height="512" fill="#1d2b5a"/>
+  <path d="M420 120 C340 150 300 200 250 230 S150 300 110 390" stroke="#8a5a48" stroke-width="16" fill="none" stroke-linecap="round"/>
+  <defs>
+    <g id="f">
+      <circle r="34" cy="-38" fill="#f7a8c2"/>
+      <circle r="34" cy="-38" fill="#f7a8c2" transform="rotate(72)"/>
+      <circle r="34" cy="-38" fill="#f7a8c2" transform="rotate(144)"/>
+      <circle r="34" cy="-38" fill="#f7a8c2" transform="rotate(216)"/>
+      <circle r="34" cy="-38" fill="#f7a8c2" transform="rotate(288)"/>
+      <circle r="20" fill="#d6336c"/>
+    </g>
+  </defs>
+  <use href="#f" x="236" y="246"/>
+  <use href="#f" x="356" y="158" transform="translate(356 158) scale(0.6) translate(-356 -158)"/>
+  <use href="#f" x="150" y="350" transform="translate(150 350) scale(0.5) translate(-150 -350)"/>
+</svg>
