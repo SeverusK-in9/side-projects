@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import BottomSheet from './BottomSheet.vue'
 import { md } from '@/utils/date.js'
+import { THEMES, setTheme, theme } from '@/utils/theme.js'
 
 const props = defineProps({
   trips: { type: Array, required: true },
@@ -35,6 +36,19 @@ const sorted = computed(() =>
     </ul>
     <button type="button" class="add new" @click="emit('create')">+ 새 여행 만들기</button>
     <p class="sample">새 여행을 만들면 지금 여행의 준비물 목록이 체크 해제된 채로 복사돼요.</p>
+    <!-- 화면 모드: 자동(기기 설정) / 라이트 / 다크 -->
+    <div class="theme" role="group" aria-label="화면 모드">
+      <span>화면</span>
+      <button
+        v-for="t in THEMES"
+        :key="t.value"
+        type="button"
+        :aria-pressed="String(theme === t.value)"
+        @click="setTheme(t.value)"
+      >
+        {{ t.label }}
+      </button>
+    </div>
     <div v-if="user" class="me">
       <img v-if="user.picture" :src="user.picture" alt="" referrerpolicy="no-referrer" />
       <span>
@@ -47,6 +61,34 @@ const sorted = computed(() =>
 </template>
 
 <style scoped>
+.theme {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.theme span {
+  flex: 1;
+  font-weight: 700;
+  font-size: 14px;
+}
+.theme button {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 14px;
+  min-height: 36px;
+  font: inherit;
+  font-size: 14px;
+}
+.theme button[aria-pressed='true'] {
+  background: var(--ind);
+  border-color: var(--ind);
+  color: #fff;
+}
 .me {
   display: flex;
   align-items: center;

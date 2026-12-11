@@ -2,6 +2,7 @@
 <!-- Google 지도는 Vue가 아니라 Google 스크립트가 직접 그려요. 그래서 빈 div 하나를 넘겨주고(ref), -->
 <!-- 핀 목록이 바뀔 때마다 핀과 선을 지우고 다시 그려요. (jQuery 플러그인에 요소를 넘기는 것과 비슷) -->
 <script setup>
+import { isDark } from '@/utils/theme.js'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { MAP_ID, MODE_ICON, loadMaps, minText } from '@/utils/maps.js'
 
@@ -43,7 +44,7 @@ onMounted(async () => {
       zoomControl: true,
       fullscreenControl: true,
       gestureHandling: 'cooperative', // 휴대폰에서 한 손가락 스크롤은 화면 스크롤로 (지도는 두 손가락)
-      colorScheme: 'FOLLOW_SYSTEM',
+      colorScheme: isDark.value ? 'DARK' : 'LIGHT', // 앱 화면 모드를 따라요. (만들 때만 정할 수 있어요)
     })
     info = new InfoWindow()
     draw()

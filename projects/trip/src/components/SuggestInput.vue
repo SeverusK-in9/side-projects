@@ -117,14 +117,9 @@ function onKey(e) {
 }
 .code {
   margin-left: auto;
-  color: var(--ind);
+  color: light-dark(var(--ind), var(--plum));
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
-}
-@media (prefers-color-scheme: dark) {
-  .code {
-    color: var(--plum);
-  }
 }
 </style>

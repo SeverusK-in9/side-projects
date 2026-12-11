@@ -1,6 +1,7 @@
 <!-- 로그인 카드: 구글 로그인 버튼 (서버 모드에서 출입증이 없을 때 여행 내용 자리에 보여요) -->
 <!-- 버튼은 구글이 만들어 주는 것(Google Identity Services)을 그대로 써요. 직접 만들면 구글 정책 위반이에요. -->
 <script setup>
+import { isDark } from '@/utils/theme.js'
 import { onMounted, ref } from 'vue'
 import { usePlannerStore } from '@/stores/planner.js'
 
@@ -59,9 +60,8 @@ onMounted(async () => {
   try {
     await loadGsi()
     window.google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onCredential })
-    const dark = window.matchMedia('(prefers-color-scheme: dark)').matches
     window.google.accounts.id.renderButton(btn.value, {
-      theme: dark ? 'filled_black' : 'outline',
+      theme: isDark.value ? 'filled_black' : 'outline',
       size: 'large',
       shape: 'pill',
       text: 'continue_with',

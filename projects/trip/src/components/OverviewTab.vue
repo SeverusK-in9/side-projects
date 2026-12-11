@@ -9,6 +9,7 @@ import { API_URL, routeLegs } from '@/api/planner.js'
 import { useTransferStore } from '@/stores/transfer.js'
 import TripMap from './TripMap.vue'
 import HotelCard from './HotelCard.vue'
+import { isDark } from '@/utils/theme.js'
 
 const props = defineProps({
   trip: { type: Object, required: true },
@@ -157,7 +158,13 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
           나와요.
         </p>
         <template v-else>
-          <TripMap :markers="mapPoints.markers" :path="mapPoints.path" :legs="legs" />
+          <!-- 화면 모드를 바꾸면 지도를 새로 만들어요. (지도 색은 만들 때만 정할 수 있어요) -->
+          <TripMap
+            :key="String(isDark)"
+            :markers="mapPoints.markers"
+            :path="mapPoints.path"
+            :legs="legs"
+          />
           <p v-if="legMsg" class="map-note">{{ legMsg }}</p>
           <p v-if="legSummary.length" class="map-note legs">
             <span v-for="(l, i) in legSummary" :key="i">
