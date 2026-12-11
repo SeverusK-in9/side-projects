@@ -236,9 +236,58 @@ export const usePlannerStore = defineStore('planner', () => {
   // 여행을 지우면 딸린 항목도 모두 지워요. (서버는 DB의 ON DELETE CASCADE가 처리)
   async function deleteTrip(id) {
     if (USE_API) await call(() => api.deleteTrip(id))
+    forget(id)
+  }
+
+  // 여행과 딸린 항목을 화면 캐시에서 지워요. (삭제 · 나가기)
+  function forget(id) {
     data.value.trips = data.value.trips.filter((t) => t.id !== id)
     for (const col of COLLECTIONS) data.value[col] = data.value[col].filter((x) => x.trip !== id)
     if (data.value.lastTripId === id) data.value.lastTripId = null
+    loaded.delete(id)
+  }
+
+  // ===== 권한 =====
+  // 브라우저 저장 모드는 혼자 쓰니까 언제나 편집 · 주인이에요.
+  const canEdit = (trip) => !USE_API || !trip || trip.role !== 'viewer'
+  const isOwner = (trip) => !USE_API || trip?.role === 'owner'
+
+  // ===== 공유 (서버 모드) =====
+  // 일행 목록 · 초대 링크는 공유 시트를 열 때마다 서버에서 새로 받아요. (캐시하지 않음)
+  const listMembers = (tripId) => call(() => api.fetchMembers(tripId))
+  const listInvites = (tripId) => call(() => api.fetchInvites(tripId))
+  const makeInvite = (tripId, role) => call(() => api.createInvite(tripId, role))
+  const cancelInvite = (tripId, code) => call(() => api.deleteInvite(tripId, code))
+
+  async function setMemberRole(tripId, userId, role) {
+    await call(() => api.changeMemberRole(tripId, userId, role))
+  }
+
+  async function kickMember(tripId, userId) {
+    await call(() => api.removeMember(tripId, userId))
+    await refreshTrip(tripId) // 함께 보는 인원 수가 바뀌어요.
+  }
+
+  // 내가 이 여행에서 나가기 (주인은 못 나가요)
+  async function leaveTrip(tripId) {
+    await call(() => api.removeMember(tripId, user.value.id))
+    forget(tripId)
+  }
+
+  async function refreshTrip(tripId) {
+    const fresh = await call(() => api.fetchTrip(tripId))
+    data.value.trips = data.value.trips.map((t) => (t.id === tripId ? fresh : t))
+  }
+
+  // 초대 링크 (오류 문구는 초대 화면이 직접 보여줘요.)
+  const previewInvite = (code) => api.previewInvite(code)
+
+  // 초대 수락 → 내 여행 목록에 추가하고 그 여행 id를 돌려줘요.
+  async function joinByInvite(code) {
+    const trip = await api.acceptInvite(code)
+    data.value.trips = [...data.value.trips.filter((t) => t.id !== trip.id), trip]
+    loaded.delete(trip.id) // 권한이 바뀌었을 수 있으니 항목도 다시 받아요.
+    return trip.id
   }
 
   // ===== 항공편 · 숙소 · 일정 · 준비물 · 지출 =====
@@ -276,6 +325,18 @@ export const usePlannerStore = defineStore('planner', () => {
     needLogin,
     login,
     logout,
+    canEdit,
+    isOwner,
+    listMembers,
+    listInvites,
+    makeInvite,
+    cancelInvite,
+    setMemberRole,
+    kickMember,
+    leaveTrip,
+    refreshTrip,
+    previewInvite,
+    joinByInvite,
     init,
     loadTrip,
     getTrip,

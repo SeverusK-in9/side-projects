@@ -22,11 +22,6 @@ export const FORMS = {
         label: '고정 환율 (비우면 자동 환율 · 엔·동은 100단위 원화)',
         type: 'number',
       },
-      {
-        key: 'shared',
-        label: '친구에게 공유 (공유 링크로 열면 이 여행만 보기 전용으로 보여요)',
-        type: 'bool',
-      },
     ],
   },
   flights: {

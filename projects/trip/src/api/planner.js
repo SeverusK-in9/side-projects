@@ -167,3 +167,30 @@ export async function routeLegs(points) {
   if (!res.ok) await fail(res, '경로 조회 실패')
   return res.json()
 }
+
+// ===== 공유 (일행 · 초대 링크) =====
+// role 값: 서버로 보낼 때는 'EDITOR' · 'VIEWER', 받을 때는 'owner' · 'editor' · 'viewer'
+
+export const fetchTrip = async (id) => fromServer(await request('GET', `/api/trips/${id}`))
+
+export const fetchMembers = (tripId) => request('GET', `/api/trips/${tripId}/members`)
+
+export const changeMemberRole = (tripId, userId, role) =>
+  request('PUT', `/api/trips/${tripId}/members/${userId}`, { role: role.toUpperCase() })
+
+export const removeMember = (tripId, userId) =>
+  request('DELETE', `/api/trips/${tripId}/members/${userId}`)
+
+export const fetchInvites = (tripId) => request('GET', `/api/trips/${tripId}/invites`)
+
+export const createInvite = (tripId, role) =>
+  request('POST', `/api/trips/${tripId}/invites`, { role: role.toUpperCase() })
+
+export const deleteInvite = (tripId, code) =>
+  request('DELETE', `/api/trips/${tripId}/invites/${encodeURIComponent(code)}`)
+
+// 초대 링크를 연 사람: 어떤 여행인지 미리보기 (로그인 전에도 돼요)
+export const previewInvite = (code) => request('GET', `/api/invites/${encodeURIComponent(code)}`)
+
+export const acceptInvite = async (code) =>
+  fromServer(await request('POST', `/api/invites/${encodeURIComponent(code)}/accept`))

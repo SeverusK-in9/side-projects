@@ -27,7 +27,8 @@ const sorted = computed(() =>
           @click="emit('pick', t.id)"
         >
           <b>{{ t.title || '여행' }}</b>
-          <span v-if="t.shared" class="tag 항공 shared">공유 중</span>
+          <span v-if="t.role === 'viewer'" class="tag 항공 shared">보기 전용</span>
+          <span v-else-if="t.people > 1" class="tag 항공 shared">{{ t.people }}명</span>
           <small>{{ t.dest }} {{ t.start ? `${md(t.start)} – ${md(t.end)}` : '날짜 미정' }}</small>
         </button>
       </li>

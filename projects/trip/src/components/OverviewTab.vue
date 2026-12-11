@@ -1,6 +1,6 @@
 <!-- 한눈에 보기 탭: 여행 전체 일정을 Day 1부터 끝까지 이어서 보여줘요. (보기 전용) -->
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { md, tripDays } from '@/utils/date.js'
 import { curOf, n0, wonText } from '@/utils/money.js'
 import { PIN_LABEL, buildDayRows, routeLink, stops } from '@/utils/plan.js'
@@ -16,6 +16,9 @@ const props = defineProps({
   items: { type: Array, required: true },
 })
 const emit = defineEmits(['open-day'])
+
+// 보기 전용이면 고치는 버튼을 숨겨요. (PlannerView가 provide한 값, 서버도 403으로 막아요)
+const canEdit = inject('canEdit', ref(true))
 
 const sym = computed(() => curOf(props.trip.cur).sym)
 
@@ -149,7 +152,9 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
             🧭 동선
           </a>
         </div>
-        <button type="button" class="edit" @click="emit('open-day', d.date)">편집</button>
+        <button v-if="canEdit" type="button" class="edit" @click="emit('open-day', d.date)">
+          편집
+        </button>
       </header>
 
       <template v-if="openMap === d.date && mapPoints">

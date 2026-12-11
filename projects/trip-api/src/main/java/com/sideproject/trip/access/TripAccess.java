@@ -61,4 +61,8 @@ public class TripAccess {
         access.createdAt = Instant.now();
         return access;
     }
+
+    public void changeRole(TripRole role) {
+        this.role = role;
+    }
 }

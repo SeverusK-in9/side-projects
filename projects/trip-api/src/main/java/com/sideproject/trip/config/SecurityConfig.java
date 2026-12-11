@@ -23,7 +23,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * 보안 설정 (예전 web.xml의 로그인 필터 + 인터셉터를 한곳에 모은 것)
  * - 세션 없음(STATELESS): 로그인 상태는 요청마다 붙어 오는 출입증(JWT)으로만 판단해요.
  * - CSRF 끔: 쿠키를 쓰지 않아서 다른 사이트가 몰래 요청을 보내도 출입증이 붙지 않아요.
- * - /api/auth/google만 로그인 없이 허용, 나머지는 출입증이 있어야 해요. (없거나 틀리면 401)
+ * - 로그인 API와 초대 링크 미리보기만 로그인 없이 허용, 나머지는 출입증이 있어야 해요. (없거나 틀리면 401)
  */
 @Configuration
 public class SecurityConfig {
@@ -36,6 +36,8 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/google").permitAll()
+                        // 초대 링크를 연 친구가 로그인 전에 "어떤 여행인지" 볼 수 있게
+                        .requestMatchers(HttpMethod.GET, "/api/invites/*").permitAll()
                         .requestMatchers("/error").permitAll() // 오류 응답(400 메시지 등)은 그대로 보여주게
                         .anyRequest().authenticated())
                 // "Authorization: Bearer ..." 헤더의 JWT를 아래 jwtDecoder로 검사해요.

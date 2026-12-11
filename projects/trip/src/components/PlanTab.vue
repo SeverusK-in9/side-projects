@@ -1,6 +1,6 @@
 <!-- 일정 탭: Day 칩으로 날짜를 고르고, 그날 일정을 시간순으로 보여줘요. -->
 <script setup>
-import { computed } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { md, tripDays } from '@/utils/date.js'
 import { curOf, n0, wonText } from '@/utils/money.js'
 import {
@@ -20,6 +20,9 @@ const props = defineProps({
   day: { type: String, default: null }, // 부모의 v-model:day
 })
 const emit = defineEmits(['update:day', 'add', 'edit'])
+
+// 보기 전용이면 고치는 버튼을 숨겨요. (PlannerView가 provide한 값, 서버도 403으로 막아요)
+const canEdit = inject('canEdit', ref(true))
 
 const days = computed(() => tripDays(props.trip.start, props.trip.end))
 // 고른 날이 여행 기간 밖이면(여행 날짜를 바꾼 경우 등) 첫날을 보여줘요.
@@ -132,7 +135,9 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
                   rel="noopener"
                   >지도</a
                 >
-                <button type="button" @click="emit('edit', 'items', r.it.id)">수정</button>
+                <button v-if="canEdit" type="button" @click="emit('edit', 'items', r.it.id)">
+                  수정
+                </button>
               </div>
             </div>
           </li>
@@ -146,7 +151,7 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
       </div>
     </template>
 
-    <div class="two add-row">
+    <div v-if="canEdit" class="two add-row">
       <button class="add" type="button" @click="emit('add', 'items', { day: current })">
         + 일정 추가
       </button>

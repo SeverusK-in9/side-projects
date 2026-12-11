@@ -2,6 +2,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { usePlannerStore } from '@/stores/planner.js'
 import PlannerView from '@/views/PlannerView.vue'
+import InviteView from '@/views/InviteView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -23,6 +24,8 @@ const router = createRouter({
       component: PlannerView,
       props: true, // :id, :tab 값을 화면에 props로 넘겨요. (@PathVariable)
     },
+    // 초대 링크: 친구가 이 주소를 열고 로그인 → 참여하기
+    { path: '/invite/:code', name: 'invite', component: InviteView, props: true },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

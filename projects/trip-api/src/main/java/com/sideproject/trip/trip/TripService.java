@@ -10,6 +10,8 @@ import com.sideproject.trip.auth.CurrentUser;
 import com.sideproject.trip.check.CheckItem;
 import com.sideproject.trip.check.CheckItemRepository;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,14 +33,17 @@ public class TripService {
 
     /** 내 여행 목록 (시작일 빠른 순, 날짜가 없으면 뒤로) */
     public List<TripResponse> findAll() {
-        return accessRepository.findMine(CurrentUser.id()).stream()
-                .map(a -> TripResponse.from(a.getTrip(), a.getRole()))
+        Long me = CurrentUser.id();
+        // 여행마다 COUNT를 따로 하지 않고 한 번에 [여행 id → 인원]으로 받아요.
+        Map<Long, Long> people = accessRepository.countPeopleOfMyTrips(me).stream()
+                .collect(Collectors.toMap(r -> (Long) r[0], r -> (Long) r[1]));
+        return accessRepository.findMine(me).stream()
+                .map(a -> TripResponse.from(a.getTrip(), a.getRole(), people.getOrDefault(a.getTrip().getId(), 1L)))
                 .toList();
     }
 
     public TripResponse find(Long id) {
-        TripAccess a = access.check(id, Need.VIEW);
-        return TripResponse.from(a.getTrip(), a.getRole());
+        return response(access.check(id, Need.VIEW));
     }
 
     /**
@@ -60,19 +65,23 @@ public class TripService {
                     .toList();
             checkItems.saveAll(copies);
         }
-        return TripResponse.from(trip, TripRole.OWNER);
+        return TripResponse.from(trip, TripRole.OWNER, 1);
     }
 
     @Transactional
     public TripResponse update(Long id, TripRequest request) {
         TripAccess a = access.check(id, Need.EDIT);
         request.applyTo(a.getTrip());
-        return TripResponse.from(a.getTrip(), a.getRole());
+        return response(a);
     }
 
     /** 여행을 지우면 항공편 · 숙소 · 일정 · 준비물 · 지출 · 권한은 DB의 ON DELETE CASCADE로 같이 지워져요. */
     @Transactional
     public void delete(Long id) {
         repository.delete(access.trip(id, Need.OWN));
+    }
+
+    private TripResponse response(TripAccess a) {
+        return TripResponse.from(a.getTrip(), a.getRole(), accessRepository.countByTripId(a.getTrip().getId()));
     }
 }

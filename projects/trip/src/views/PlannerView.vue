@@ -2,7 +2,7 @@
 <!-- 데이터를 바꾸는 일은 모두 여기서 저장소(store)에 맡기고, 자식 컴포넌트는 보여주고 이벤트만 올려요. -->
 <!-- Spring으로 치면 이 화면이 Controller, 자식 컴포넌트가 화면 조각(JSP include), store가 Service예요. -->
 <script setup>
-import { computed, ref, watch, watchEffect } from 'vue'
+import { computed, provide, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import { BLANK_TRIP, usePlannerStore } from '@/stores/planner.js'
 import { useFxStore } from '@/stores/fx.js'
@@ -19,6 +19,7 @@ import { todayStr, tripDays } from '@/utils/date.js'
 import EditSheet from '@/components/EditSheet.vue'
 import TripListSheet from '@/components/TripListSheet.vue'
 import LoginCard from '@/components/LoginCard.vue'
+import ShareSheet from '@/components/ShareSheet.vue'
 
 const props = defineProps({
   id: { type: String, default: null }, // 주소의 :id (시작 화면에서는 없음)
@@ -41,6 +42,12 @@ const shownTrip = computed(
           : '불러오는 중…',
     },
 )
+
+// 보기 전용 여행이면 탭들이 고치는 버튼을 숨기게 알려줘요.
+// provide/inject: 자식 · 손자 컴포넌트 어디서든 꺼내 쓸 수 있는 값 (props를 줄줄이 넘기지 않으려고)
+const canEdit = computed(() => store.canEdit(trip.value))
+provide('canEdit', canEdit)
+const shareOpen = ref(false)
 
 // 여행에 딸린 목록들
 const listOf = (col) => computed(() => (trip.value ? store.listOf(col, trip.value.id) : []))
@@ -212,6 +219,12 @@ function pickTrip(id) {
   router.push({ name: 'trip', params: { id } })
 }
 
+// 공유 시트에서 "나가기"를 하면 다른 여행으로
+function onLeft() {
+  shareOpen.value = false
+  router.replace('/')
+}
+
 function onLogout() {
   listOpen.value = false
   store.logout()
@@ -256,8 +269,11 @@ async function copyText() {
   <TripHeader
     :trip="shownTrip"
     :has-trip="!!trip"
+    :can-edit="canEdit"
+    :can-share="store.mode === 'api'"
     @open-list="listOpen = true"
     @edit-trip="openEdit('trip')"
+    @share="shareOpen = true"
   />
 
   <main class="wrap">
@@ -353,6 +369,8 @@ async function copyText() {
     @create="openNew('newtrip')"
     @close="listOpen = false"
   />
+
+  <ShareSheet v-if="shareOpen && trip" :trip="trip" @close="shareOpen = false" @left="onLeft" />
 </template>
 
 <style scoped>

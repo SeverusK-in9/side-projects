@@ -1,11 +1,14 @@
 <!-- 준비물 탭: 체크리스트 -->
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 
 const props = defineProps({
   items: { type: Array, required: true },
 })
 const emit = defineEmits(['add', 'toggle', 'remove'])
+
+// 보기 전용이면 고치는 버튼을 숨겨요. (PlannerView가 provide한 값, 서버도 403으로 막아요)
+const canEdit = inject('canEdit', ref(true))
 
 const sorted = computed(() => [...props.items].sort((a, b) => (a.ts || 0) - (b.ts || 0)))
 const doneCount = computed(() => props.items.filter((c) => c.done).length)
@@ -30,14 +33,23 @@ function submit() {
           <input
             type="checkbox"
             :checked="c.done"
+            :disabled="!canEdit"
             @change="emit('toggle', c.id, $event.target.checked)"
           />
           <span>{{ c.text }}</span>
         </label>
-        <button class="x" type="button" aria-label="삭제" @click="emit('remove', c.id)">×</button>
+        <button
+          v-if="canEdit"
+          class="x"
+          type="button"
+          aria-label="삭제"
+          @click="emit('remove', c.id)"
+        >
+          ×
+        </button>
       </li>
     </ul>
-    <form class="newck" @submit.prevent="submit">
+    <form v-if="canEdit" class="newck" @submit.prevent="submit">
       <input v-model="text" placeholder="예: 트래블카드 충전" aria-label="새 항목" />
       <button>추가</button>
     </form>

@@ -6,9 +6,18 @@ import { dday, md, tripDays } from '@/utils/date.js'
 const props = defineProps({
   trip: { type: Object, required: true },
   hasTrip: { type: Boolean, default: true }, // 여행이 하나도 없을 때는 버튼을 숨겨요.
+  canEdit: { type: Boolean, default: true }, // 보기 전용이면 "여행 정보 수정"을 숨겨요.
+  canShare: { type: Boolean, default: false }, // 서버 모드에서만 "공유" 버튼
 })
 // 부모에게 "버튼이 눌렸다"고 알리는 이벤트. 실제로 무엇을 할지는 부모가 정해요.
-const emit = defineEmits(['open-list', 'edit-trip'])
+const emit = defineEmits(['open-list', 'edit-trip', 'share'])
+
+// 보딩패스 이름 옆 꼬리표: 보기 전용 > 함께 보는 사람 수
+const badge = computed(() => {
+  if (props.trip.role === 'viewer') return '보기 전용'
+  if (props.trip.people > 1) return `${props.trip.people}명이 함께 봐요`
+  return ''
+})
 
 const datesText = computed(() => {
   const ds = tripDays(props.trip.start, props.trip.end)
@@ -52,14 +61,17 @@ const d = computed(() => dday(props.trip.start, props.trip.end))
           여행 목록 ▾
         </button>
         <span v-else class="brand">나의 여행 플래너</span>
-        <button v-if="hasTrip" class="edit" type="button" @click="emit('edit-trip')">
-          여행 정보 수정
-        </button>
+        <span v-if="hasTrip" class="acts">
+          <button v-if="canShare" class="edit" type="button" @click="emit('share')">공유</button>
+          <button v-if="canEdit" class="edit" type="button" @click="emit('edit-trip')">
+            여행 정보 수정
+          </button>
+        </span>
       </div>
       <div class="pass">
         <div class="main">
           <h1>{{ trip.title || '나의 여행' }}</h1>
-          <span v-if="trip.shared" class="tag 항공">친구에게 공유 중</span>
+          <span v-if="badge" class="tag 항공">{{ badge }}</span>
           <div class="meta">{{ datesText }}</div>
           <div class="route">
             <div>{{ trip.home || 'ICN' }}<small>출발</small></div>
@@ -171,6 +183,10 @@ const d = computed(() => dday(props.trip.start, props.trip.end))
   gap: 8px;
   position: relative;
   min-height: 40px;
+}
+.acts {
+  display: flex;
+  gap: 6px;
 }
 .top .brand {
   font-weight: 700;

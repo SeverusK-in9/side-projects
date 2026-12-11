@@ -6,6 +6,15 @@ import { usePlannerStore } from '@/stores/planner.js'
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
+defineProps({
+  title: { type: String, default: '로그인하고 시작하기' },
+  desc: {
+    type: String,
+    default:
+      '내 여행은 나만 보여요. 같이 가는 친구는 초대 링크로 보기 전용이나 편집 권한을 받을 수 있어요.',
+  },
+})
+
 const store = usePlannerStore()
 const btn = ref(null) // 구글 버튼이 들어갈 자리
 const msg = ref('')
@@ -67,10 +76,8 @@ onMounted(async () => {
 
 <template>
   <section class="login">
-    <h2>로그인하고 시작하기</h2>
-    <p class="sample">
-      내 여행은 나만 보여요. 같이 가는 친구는 초대 링크로 보기 전용이나 편집 권한을 받을 수 있어요.
-    </p>
+    <h2>{{ title }}</h2>
+    <p class="sample">{{ desc }}</p>
     <div ref="btn" class="gbtn" :aria-busy="busy"></div>
     <p v-if="busy" class="sample">로그인하는 중…</p>
     <p v-if="msg" class="lmsg" role="alert">{{ msg }}</p>

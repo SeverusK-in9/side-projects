@@ -1,6 +1,6 @@
 <!-- 항공·숙소 탭: 항공편은 탑승권 카드, 숙소는 카드로 보여줘요. -->
 <script setup>
-import { computed } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { md, nights } from '@/utils/date.js'
 import { mapSearchUrl } from '@/utils/plan.js'
 
@@ -10,6 +10,9 @@ const props = defineProps({
   hotels: { type: Array, required: true },
 })
 const emit = defineEmits(['add', 'edit'])
+
+// 보기 전용이면 고치는 버튼을 숨겨요. (PlannerView가 provide한 값, 서버도 403으로 막아요)
+const canEdit = inject('canEdit', ref(true))
 
 // 날짜 + 출발 시각 순서로 정렬
 const sortedFlights = computed(() =>
@@ -22,7 +25,7 @@ const sortedFlights = computed(() =>
 <template>
   <section>
     <div class="h2">
-      항공편 <button type="button" @click="emit('add', 'flights')">+ 추가</button>
+      항공편 <button v-if="canEdit" type="button" @click="emit('add', 'flights')">+ 추가</button>
     </div>
     <div v-for="f in sortedFlights" :key="f.id" class="tk">
       <div class="hd">
@@ -40,14 +43,18 @@ const sortedFlights = computed(() =>
       </div>
       <div class="ft">
         <span>{{ f.memo }}</span>
-        <button class="tk-edit" type="button" @click="emit('edit', 'flights', f.id)">수정</button>
+        <button v-if="canEdit" class="tk-edit" type="button" @click="emit('edit', 'flights', f.id)">
+          수정
+        </button>
       </div>
     </div>
     <p v-if="!flights.length" class="empty">
       항공편을 추가하면 해당 날짜 일정에도 자동으로 보여요.
     </p>
 
-    <div class="h2">숙소 <button type="button" @click="emit('add', 'hotels')">+ 추가</button></div>
+    <div class="h2">
+      숙소 <button v-if="canEdit" type="button" @click="emit('add', 'hotels')">+ 추가</button>
+    </div>
     <div v-for="h in hotels" :key="h.id" class="ht">
       <h3>{{ h.name }}</h3>
       <div class="meta">
@@ -64,7 +71,7 @@ const sortedFlights = computed(() =>
           rel="noopener"
           >지도</a
         >
-        <button type="button" @click="emit('edit', 'hotels', h.id)">수정</button>
+        <button v-if="canEdit" type="button" @click="emit('edit', 'hotels', h.id)">수정</button>
       </div>
     </div>
     <p v-if="!hotels.length" class="empty">

@@ -1,6 +1,6 @@
 <!-- 정산 탭: 일행, 환율, 총액, 정산 결과(누가 누구에게 얼마), 지출 내역 -->
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { md } from '@/utils/date.js'
 import { curOf, n0 } from '@/utils/money.js'
 import { krw, round10, settle } from '@/utils/settle.js'
@@ -11,6 +11,9 @@ const props = defineProps({
   fx: { type: Object, required: true }, // { records(최신순), source, status, fixed }
 })
 const emit = defineEmits(['add-member', 'remove-member', 'add', 'edit', 'retry-fx'])
+
+// 보기 전용이면 고치는 버튼을 숨겨요. (PlannerView가 provide한 값, 서버도 403으로 막아요)
+const canEdit = inject('canEdit', ref(true))
 
 // ===== 자동 환율 =====
 const latest = computed(() => props.fx.records[0] || null)
@@ -74,11 +77,18 @@ const balClass = (v) => (v > 0.5 ? 'pos' : v < -0.5 ? 'neg' : '')
     <div class="mem">
       <span v-for="m in members" :key="m">
         {{ m }}
-        <button type="button" :aria-label="`${m} 빼기`" @click="emit('remove-member', m)">×</button>
+        <button
+          v-if="canEdit"
+          type="button"
+          :aria-label="`${m} 빼기`"
+          @click="emit('remove-member', m)"
+        >
+          ×
+        </button>
       </span>
       <span v-if="!members.length" class="mem-empty">일행 이름을 추가하세요</span>
     </div>
-    <form class="newck mem-form" @submit.prevent="addMember">
+    <form v-if="canEdit" class="newck mem-form" @submit.prevent="addMember">
       <input v-model="name" placeholder="이름 추가 (예: 지민)" aria-label="일행 이름" />
       <button>추가</button>
     </form>
@@ -188,7 +198,8 @@ const balClass = (v) => (v > 0.5 ? 'pos' : v < -0.5 ? 'neg' : '')
     </template>
 
     <div class="h2">
-      지출 내역 <button type="button" @click="emit('add', 'expenses')">+ 지출</button>
+      지출 내역
+      <button v-if="canEdit" type="button" @click="emit('add', 'expenses')">+ 지출</button>
     </div>
     <ul class="list">
       <li v-for="e in sorted" :key="e.id" class="row">
@@ -207,7 +218,9 @@ const balClass = (v) => (v > 0.5 ? 'pos' : v < -0.5 ? 'neg' : '')
             }}{{ e.memo ? '\n' + e.memo : '' }}
           </p>
           <div class="acts">
-            <button type="button" @click="emit('edit', 'expenses', e.id)">수정</button>
+            <button v-if="canEdit" type="button" @click="emit('edit', 'expenses', e.id)">
+              수정
+            </button>
           </div>
         </div>
       </li>
