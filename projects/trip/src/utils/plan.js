@@ -8,12 +8,52 @@ import { round10, settle } from './settle.js'
 export const PIN_LABEL = { out: '체크아웃', go: '숙소에서 출발', in: '체크인', back: '숙소로 복귀' }
 export const PIN_EMPTY_TIME = { out: '시작', go: '시작', in: '도착 후', back: '마무리' }
 
-// 투어 코스 "유후인 → 긴린코 → 벳푸" → ["유후인", "긴린코", "벳푸"]
-export const stops = (it) =>
-  String(it.course || '')
-    .split(/→|->|\n|,/)
-    .map((s) => s.trim())
+// ===== 패키지 투어 코스 =====
+// 두 가지로 적을 수 있어요.
+//  1) 한 줄로: "유후인 → 긴린코 → 벳푸"
+//  2) 예약 페이지 일정을 붙여 넣기: 줄마다 앞에 시각 (끝 시각은 있어도 되고 없어도 돼요)
+//       07:40 하카타역 집결
+//       10:20~10:50 벳푸 가마도 지옥
+//       05:30 pm 중앙우체국 하차     ← am/pm도 알아들어요.
+// → [{ time: '07:40', end: '', text: '하카타역 집결' }, ...]  (시각이 없으면 time: '')
+const TIME = String.raw`(\d{1,2}):(\d{2})\s*(am|pm|AM|PM)?`
+const STEP = new RegExp(String.raw`^${TIME}(?:\s*[~\-–]\s*${TIME})?\s*(.*)$`)
+
+function hhmm(h, m, ap) {
+  let hour = +h
+  if (ap && /pm/i.test(ap) && hour < 12) hour += 12
+  if (ap && /am/i.test(ap) && hour === 12) hour = 0
+  return `${String(hour).padStart(2, '0')}:${m}`
+}
+
+export function courseSteps(it) {
+  const raw = String(it.course || '').trim()
+  if (!raw) return []
+  // 줄바꿈이 있으면 줄마다, 없으면 → 나 쉼표로 나눠요.
+  const parts = raw.includes('\n') ? raw.split('\n') : raw.split(/→|->|,/)
+  return parts
+    .map((line) => line.trim())
     .filter(Boolean)
+    .map((line) => {
+      const m = line.match(STEP)
+      if (!m) return { time: '', end: '', text: line }
+      const [, h1, m1, a1, h2, m2, a2, rest] = m
+      return {
+        time: hhmm(h1, m1, a1),
+        end: h2 ? hhmm(h2, m2, a2 || a1) : '',
+        text: rest.replace(/^[·:\-–\s]+/, '') || line,
+      }
+    })
+}
+
+// 코스의 장소 이름만 ["유후인", "긴린코", "벳푸"] (텍스트 복사 · 한눈에 탭 요약용)
+// 일정표에 "10:20~10:50"처럼 머무는 시간이 적힌 줄이 있으면 그 줄(관광지)만 골라요.
+// (집결 · 하차 줄은 빼고 짧게)
+export function stops(it) {
+  const steps = courseSteps(it)
+  const sights = steps.filter((s) => s.end)
+  return (sights.length ? sights : steps).map((s) => s.text)
+}
 
 // 투어 정보 한 줄: "집결 하카타역 · ○○여행사 · 예약번호 1234"
 export function tourMeta(it) {
@@ -148,10 +188,9 @@ export function routeLink(rows, trip) {
     else if (r.fl)
       add((r.fl.to === trip.airport || r.fl.dir === '가는 편' ? r.fl.to : r.fl.from) + ' airport')
     else if (r.it && r.it.cat === '투어') {
-      // 투어는 집결지 → 코스 → 다시 집결지(해산)
-      if (r.it.meet) add(`${r.it.meet} ${dest}`)
-      stops(r.it).forEach((s) => add(`${s} ${dest}`))
-      if (r.it.meet) add(`${r.it.meet} ${dest}`)
+      // 투어는 집결지까지만 내가 가요. (코스는 버스가 데려다줘요) 해산도 보통 집결지 근처
+      const meet = r.it.addr || (r.it.meet && `${r.it.meet} ${dest}`)
+      if (meet) add(meet)
     } else if (r.it && (r.it.addr || r.it.title)) add(r.it.addr || `${r.it.title} ${dest}`)
   }
   if (P.length < 2) return null

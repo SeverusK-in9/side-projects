@@ -101,9 +101,11 @@ async function onLookup() {
 // 이름(+ 여행 도시)으로 찾고, 고르면 이름 · 주소 · 좌표를 채워요.
 const placeResults = ref([])
 const placeMsg = ref('')
+const placeKey = ref('') // 어느 칸에서 검색했는지 (결과 목록을 그 칸 아래에만 보여줘요)
 const searching = ref(false)
 
 async function onPlaceSearch(f) {
+  placeKey.value = f.key
   const name = (form[f.key] || '').trim()
   if (!name) {
     placeMsg.value = '이름을 조금이라도 먼저 입력해주세요.'
@@ -145,6 +147,8 @@ function onPlaceTyped() {
 
 // 투어 전용 칸은 분류가 '투어'일 때만 보여요.
 const visible = (f) => !f.tour || form.cat === '투어'
+// 장소 검색 칸: 투어의 상품명(plainIfTour)은 검색 없이 글자 칸으로 보여요.
+const isPlace = (f) => f.type === 'place' && !(f.plainIfTour && form.cat === '투어')
 
 // 항공편 구분(가는 편/오는 편)을 바꾸면 공항과 날짜를 여행 정보에서 채워줘요.
 // watch: 값이 바뀔 때마다 할 일을 정해요. (jQuery의 $('#dir').on('change', ...))
@@ -270,8 +274,8 @@ function onDelete() {
           </span>
         </div>
 
-        <!-- 숙소 이름: 직접 입력 + 구글 장소 검색 -->
-        <div v-else-if="f.type === 'place'" class="fld">
+        <!-- 숙소 이름 · 일정 장소 · 투어 집결 장소: 직접 입력 + 구글 장소 검색 -->
+        <div v-else-if="isPlace(f)" v-show="visible(f)" class="fld">
           <label>
             {{ f.label }}
             <input v-model="form[f.key]" type="text" autocomplete="off" @input="onPlaceTyped" />
@@ -280,8 +284,10 @@ function onDelete() {
             <button type="button" class="lookup" :disabled="searching" @click="onPlaceSearch(f)">
               🔍 {{ f.placeType === 'lodging' ? '구글에서 숙소 찾기' : '구글에서 장소 찾기' }}
             </button>
-            <small v-if="placeMsg" class="lmsg" role="status">{{ placeMsg }}</small>
-            <ul v-if="placeResults.length" class="places">
+            <small v-if="placeMsg && placeKey === f.key" class="lmsg" role="status">{{
+              placeMsg
+            }}</small>
+            <ul v-if="placeResults.length && placeKey === f.key" class="places">
               <li v-for="p in placeResults" :key="p.placeId">
                 <button type="button" @click="pickPlace(f, p)">
                   <b>{{ p.name }}</b>

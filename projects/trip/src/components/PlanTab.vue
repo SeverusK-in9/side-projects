@@ -7,6 +7,7 @@ import {
   PIN_EMPTY_TIME,
   PIN_LABEL,
   buildDayRows,
+  courseSteps,
   mapSearchUrl,
   stops,
   tourMeta,
@@ -125,7 +126,15 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
               </h3>
               <template v-if="r.it.cat === '투어'">
                 <p v-if="tourMeta(r.it)">{{ tourMeta(r.it) }}</p>
-                <div v-if="stops(r.it).length" class="course">
+                <!-- 일정표를 붙여 넣었으면(줄 앞에 시각) 작은 시간표로, 아니면 → 로 이어서 -->
+                <ol v-if="courseSteps(r.it).some((s) => s.time)" class="steps">
+                  <li v-for="(s, i) in courseSteps(r.it)" :key="i">
+                    <b
+                      >{{ s.time }}<small v-if="s.end">~{{ s.end }}</small></b
+                    ><span>{{ s.text }}</span>
+                  </li>
+                </ol>
+                <div v-else-if="stops(r.it).length" class="course">
                   <template v-for="(s, i) in stops(r.it)" :key="i">
                     <span v-if="i">→</span>{{ s }}
                   </template>
@@ -231,6 +240,28 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
 }
 .course span {
   color: var(--mut);
+}
+/* 투어 일정표: 왼쪽 시각 열 + 오른쪽 장소, 세로 점선으로 이어요 */
+.steps {
+  list-style: none;
+  margin: 8px 0 2px;
+  padding: 0 0 0 10px;
+  border-left: 2px dotted light-dark(#b9c3e6, #3a4675);
+  font-size: 14px;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 8px;
+  padding: 3px 0;
+}
+.steps b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.steps small {
+  color: var(--mut);
+  font-weight: 500;
 }
 .add-row {
   margin: 16px 0;
