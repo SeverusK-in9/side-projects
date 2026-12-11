@@ -158,6 +158,15 @@ export async function searchPlaces(q, type) {
   return res.json()
 }
 
+// ===== 숙소 근처 장소 =====
+// type: 'convenience_store' · 'restaurant' · 'cafe' → 가까운 순 [{ placeId, name, lat, lng, rating, reviews, meters }]
+export async function nearbyPlaces(lat, lng, type, count = 3) {
+  const params = new URLSearchParams({ lat, lng, type, count })
+  const res = await send('GET', `/api/place-nearby?${params}`)
+  if (!res.ok) await fail(res, '주변 검색 실패')
+  return res.json()
+}
+
 // ===== 구간별 이동 경로 =====
 // 순서대로 이을 지점 [{ lat, lng }] → 구간마다 { mode, minutes, meters, polyline }
 export async function routeLegs(points) {

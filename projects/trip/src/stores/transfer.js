@@ -4,11 +4,13 @@
 // 서버(trip-api)가 없는 브라우저 저장 모드에서는 아무것도 하지 않고, 계산은 기본 60분을 써요.
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { API_URL, routeLegs, searchPlaces } from '@/api/planner.js'
+import { API_URL, nearbyPlaces, routeLegs, searchPlaces } from '@/api/planner.js'
 import { airportName } from '@/utils/cities.js'
 
 const AIRPORT_KEY = 'planner.airports' // { FUK: { lat, lng } }
 const TRANSFER_KEY = 'planner.transfers' // { "33.59,130.41>FUK": { mode, minutes } }
+const NEARBY_KEY = 'planner.nearby' // { "33.59,130.41|restaurant": { at, list: [...] } }
+const NEARBY_DAYS = 30 // 가게는 바뀌기도 하니 30일 지나면 다시 조회해요.
 
 function read(key) {
   try {
@@ -32,6 +34,7 @@ const hasPos = (x) => x && x.lat !== '' && x.lat != null && x.lng !== '' && x.ln
 export const useTransferStore = defineStore('transfer', () => {
   const airports = ref(read(AIRPORT_KEY))
   const transfers = ref(read(TRANSFER_KEY))
+  const nearby = ref(read(NEARBY_KEY))
   const busy = new Set() // 지금 조회 중인 키 (같은 것을 동시에 두 번 부르지 않게)
 
   // 공항 좌표: 처음 한 번만 장소 검색으로 찾아요.
@@ -78,5 +81,27 @@ export const useTransferStore = defineStore('transfer', () => {
     }
   }
 
-  return { airports, findAirport, transferOf, ensureTransfer }
+  // 숙소 근처 장소 (편의점 · 식당) — 아직 모르면 null
+  const nearbyOf = (ho, type) =>
+    hasPos(ho) ? nearby.value[`${spot(ho)}|${type}`]?.list || null : null
+
+  // 숙소마다 한 번만 서버에 물어보고 기억해요. (평점까지 받는 조회는 요금이 조금 더 비싸요)
+  async function ensureNearby(ho, type, count) {
+    if (!API_URL || !hasPos(ho)) return
+    const key = `${spot(ho)}|${type}`
+    const old = nearby.value[key]
+    if ((old && Date.now() - old.at < NEARBY_DAYS * 864e5) || busy.has(key)) return
+    busy.add(key)
+    try {
+      const list = await nearbyPlaces(+ho.lat, +ho.lng, type, count)
+      nearby.value = { ...nearby.value, [key]: { at: Date.now(), list } }
+      write(NEARBY_KEY, nearby.value)
+    } catch {
+      // 못 불러오면 그 칸만 비워 둬요. (다음에 다시 시도)
+    } finally {
+      busy.delete(key)
+    }
+  }
+
+  return { airports, findAirport, transferOf, ensureTransfer, nearbyOf, ensureNearby }
 })

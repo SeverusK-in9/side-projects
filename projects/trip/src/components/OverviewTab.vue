@@ -8,6 +8,7 @@ import { MAPS_KEY, MODE_ICON, buildMapPoints, flightAirport, minText } from '@/u
 import { API_URL, routeLegs } from '@/api/planner.js'
 import { useTransferStore } from '@/stores/transfer.js'
 import TripMap from './TripMap.vue'
+import HotelCard from './HotelCard.vue'
 
 const props = defineProps({
   trip: { type: Object, required: true },
@@ -111,6 +112,9 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
     <p v-if="!days.length" class="empty">
       상단의 ‘여행 정보 수정’에서 날짜를 정하면 전체 일정이 여기에 보여요.
     </p>
+
+    <!-- 숙소 카드: 날짜 · 메모(시설) · 근처 편의점 · 식당 -->
+    <HotelCard v-if="hotels.length" :hotels="hotels" />
 
     <article v-for="d in days" :key="d.date" class="day">
       <header class="day-head">
