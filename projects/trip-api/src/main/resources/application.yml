@@ -1,6 +1,7 @@
 server:
   # 가계부 API(8080)와 같이 띄울 수 있게 포트를 나눠요.
-  port: 8081
+  # 배포(Render)에서는 Render가 정해주는 PORT 환경 변수를 써요.
+  port: ${PORT:8081}
 
 spring:
   application:
@@ -25,9 +26,10 @@ spring:
     # 엔티티를 보고 테이블을 자동으로 만들고 고쳐줘요. (학습용 설정)
     hibernate:
       ddl-auto: update
-    show-sql: true
+    # 실행되는 SQL을 콘솔에 보여줘요. (배포에서는 SHOW_SQL=false로 꺼요)
+    show-sql: ${SHOW_SQL:true}
     properties:
-      "[hibernate.format_sql]": true
+      "[hibernate.format_sql]": ${SHOW_SQL:true}
       # 여행 목록의 동행자처럼 딸린 목록을 읽을 때 한 건씩(N+1) 말고 IN (...)으로 묶어서 읽어요.
       "[hibernate.default_batch_fetch_size]": 100
     open-in-view: false

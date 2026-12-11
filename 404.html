@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>페이지를 찾을 수 없어요</title>
+  <script>
+    // GitHub Pages는 없는 주소를 열면 이 파일을 보여줘요.
+    // 여행 플래너(Vue)는 /trips/1, /invite/abc 같은 주소를 화면 안에서 처리하니까
+    // 앱 첫 페이지로 보내면서 원래 경로를 ?r= 로 넘겨줘요. (앱의 main.js가 되돌려요)
+    (function () {
+      var apps = ['/side-projects/projects/trip/']
+      var l = window.location
+      for (var i = 0; i < apps.length; i++) {
+        if (l.pathname.indexOf(apps[i]) === 0) {
+          var rest = l.pathname.slice(apps[i].length) + l.search
+          l.replace(apps[i] + '?r=' + encodeURIComponent(rest) + l.hash)
+          return
+        }
+      }
+    })()
+  </script>
+</head>
+<body>
+  <p>페이지를 찾을 수 없어요. <a href="/side-projects/">처음으로</a></p>
+</body>
+</html>

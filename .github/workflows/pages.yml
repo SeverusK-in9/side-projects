@@ -26,7 +26,9 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
-          cache-dependency-path: projects/budget/package-lock.json
+          cache-dependency-path: |
+            projects/budget/package-lock.json
+            projects/trip/package-lock.json
 
       # 가계부(React) 빌드
       - name: Build budget
@@ -35,14 +37,30 @@ jobs:
           npm ci
           npm run build
 
+      # 여행 플래너(Vue) 빌드
+      # - --base: 주소가 /side-projects/projects/trip/ 아래라서 (router도 이 값을 써요)
+      # - 서버 주소 · 구글 키는 저장소 Settings > Secrets and variables > Actions 에 넣어둔 값
+      #   (브라우저용 값이라 결과물에 들어가지만, 키는 도메인 제한으로 보호돼요)
+      - name: Build trip
+        working-directory: projects/trip
+        env:
+          VITE_API_URL: ${{ vars.TRIP_API_URL }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.TRIP_GOOGLE_CLIENT_ID }}
+          VITE_GOOGLE_MAP_ID: ${{ vars.TRIP_GOOGLE_MAP_ID }}
+          VITE_GOOGLE_MAPS_KEY: ${{ secrets.TRIP_GOOGLE_MAPS_KEY }}
+        run: |
+          npm ci
+          npx vite build --base=/side-projects/projects/trip/
+
       # 배포할 파일을 _site 폴더에 모아요.
       # 새 프로젝트를 추가하면 여기에 한 줄씩 추가하면 돼요.
       - name: Assemble site
         run: |
           mkdir -p _site/projects
-          cp index.html _site/
+          cp index.html 404.html _site/
           cp -r projects/portfolio _site/projects/portfolio
           cp -r projects/budget/dist _site/projects/budget
+          cp -r projects/trip/dist _site/projects/trip
 
       - uses: actions/configure-pages@v5
 

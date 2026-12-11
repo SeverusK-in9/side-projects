@@ -38,6 +38,11 @@ dependencies {
 	testAnnotationProcessor 'org.projectlombok:lombok'
 }
 
+// 실행용 jar(bootJar) 하나만 만들어요. (Dockerfile이 build/libs/*.jar를 하나로 찾게)
+tasks.named('jar') {
+	enabled = false
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }
