@@ -21,6 +21,22 @@
       "name": "app.google.key",
       "type": "java.lang.String",
       "description": "Google Places API (New) 서버용 키. 비어 있으면 숙소 검색 기능만 꺼져요."
+    },
+    {
+      "name": "app.auth.google-client-id",
+      "type": "java.lang.String",
+      "description": "구글 로그인 OAuth 클라이언트 ID (웹 애플리케이션). 화면의 VITE_GOOGLE_CLIENT_ID와 같은 값."
+    },
+    {
+      "name": "app.auth.jwt-secret",
+      "type": "java.lang.String",
+      "description": "로그인 토큰(JWT) 서명용 비밀 값. 32자 이상."
+    },
+    {
+      "name": "app.auth.token-days",
+      "type": "java.lang.Integer",
+      "description": "로그인 유지 기간(일). 지나면 다시 로그인해요.",
+      "defaultValue": 30
     }
   ]
 }

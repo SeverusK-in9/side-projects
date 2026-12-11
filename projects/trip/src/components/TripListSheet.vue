@@ -7,8 +7,9 @@ import { md } from '@/utils/date.js'
 const props = defineProps({
   trips: { type: Array, required: true },
   currentId: { type: String, default: null },
+  user: { type: Object, default: null }, // 로그인한 사람 (서버 모드에서만)
 })
-const emit = defineEmits(['pick', 'create', 'close'])
+const emit = defineEmits(['pick', 'create', 'close', 'logout'])
 
 // 최근 출발한 여행이 위로
 const sorted = computed(() =>
@@ -33,10 +34,51 @@ const sorted = computed(() =>
     </ul>
     <button type="button" class="add new" @click="emit('create')">+ 새 여행 만들기</button>
     <p class="sample">새 여행을 만들면 지금 여행의 준비물 목록이 체크 해제된 채로 복사돼요.</p>
+    <div v-if="user" class="me">
+      <img v-if="user.picture" :src="user.picture" alt="" referrerpolicy="no-referrer" />
+      <span>
+        <b>{{ user.name }}</b>
+        <small>{{ user.email }}</small>
+      </span>
+      <button type="button" class="out" @click="emit('logout')">로그아웃</button>
+    </div>
   </BottomSheet>
 </template>
 
 <style scoped>
+.me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.me img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.me span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.me small {
+  color: var(--mut);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.out {
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 14px;
+}
 .shared {
   margin-left: 6px;
 }

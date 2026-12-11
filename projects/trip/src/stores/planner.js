@@ -90,20 +90,67 @@ export const usePlannerStore = defineStore('planner', () => {
       return result
     } catch (e) {
       console.error(e)
-      error.value = '서버에 저장하지 못했어요. 서버가 켜져 있는지 확인해주세요.'
+      // 서버가 이유를 알려줬으면(예: 403 "보기 전용 여행이에요.") 그 문구를, 응답이 없으면 연결 안내를
+      error.value = e.status
+        ? e.message
+        : '서버에 저장하지 못했어요. 서버가 켜져 있는지 확인해주세요.'
       throw e
     }
   }
 
+  // ===== 로그인 =====
+  // 서버 모드에서만 로그인해요. (브라우저 저장 모드는 이 기기 혼자 쓰는 데모라 로그인 없음)
+  const user = ref(null) // { id, email, name, picture }
+  const needLogin = ref(USE_API && !api.hasToken())
+
+  // 출입증이 만료되면(401) 캐시를 비우고 로그인 화면으로
+  api.whenExpired(() => {
+    reset()
+    error.value = '로그인이 만료됐어요. 다시 로그인해주세요.'
+  })
+
+  // 구글 로그인 버튼이 준 증명서로 서버에 로그인 → 출입증 저장 → 내 여행 목록 받기
+  async function login(credential) {
+    const res = await api.loginWithGoogle(credential)
+    api.setToken(res.token)
+    user.value = res.user
+    needLogin.value = false
+    error.value = ''
+    await init()
+  }
+
+  function logout() {
+    api.setToken('')
+    reset()
+  }
+
+  function reset() {
+    user.value = null
+    needLogin.value = true
+    connected.value = false
+    loaded.clear()
+    data.value = { ...emptyData(), lastTripId: data.value.lastTripId }
+  }
+
   // ===== 처음 불러오기 =====
-  // 서버 모드: 여행 목록만 먼저 받아요. 항목들은 여행을 열 때(loadTrip) 받아요.
+  // 서버 모드: 내 정보와 여행 목록만 먼저 받아요. 항목들은 여행을 열 때(loadTrip) 받아요.
+  // 서버가 아직 켜지는 중이면 3초마다 다시 시도해요. 연결되면 connected가 true가 되고,
+  // 화면(PlannerView)이 그걸 보고 여행을 열어요. (새로고침할 필요 없음)
+  const connected = ref(!USE_API)
+  const RETRY_MS = 3000
   async function init() {
-    if (!USE_API) return
+    if (!USE_API || needLogin.value) return
     try {
-      data.value.trips = await api.fetchTrips()
+      const [me, trips] = await Promise.all([api.fetchMe(), api.fetchTrips()])
+      user.value = me
+      data.value.trips = trips
+      connected.value = true
+      error.value = ''
     } catch (e) {
       console.error(e)
-      error.value = '서버에 연결할 수 없어요. trip-api 서버가 켜져 있는지 확인해주세요.'
+      if (e.status === 401) return // whenExpired가 로그인 화면으로 바꿔요.
+      error.value = '서버에 연결하는 중이에요. trip-api가 켜지면 자동으로 불러와요.'
+      setTimeout(init, RETRY_MS)
     }
   }
 
@@ -224,6 +271,11 @@ export const usePlannerStore = defineStore('planner', () => {
     data,
     mode,
     error,
+    connected,
+    user,
+    needLogin,
+    login,
+    logout,
     init,
     loadTrip,
     getTrip,

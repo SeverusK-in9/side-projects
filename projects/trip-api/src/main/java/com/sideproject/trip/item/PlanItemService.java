@@ -1,13 +1,13 @@
 package com.sideproject.trip.item;
 
+import com.sideproject.trip.access.TripAccessService;
 import com.sideproject.trip.common.TripChildService;
-import com.sideproject.trip.trip.TripRepository;
 import org.springframework.stereotype.Service;
 
 @Service
 public class PlanItemService extends TripChildService<PlanItem, PlanItemRequest, PlanItemResponse> {
 
-    public PlanItemService(PlanItemRepository repository, TripRepository trips) {
-        super(repository, trips, PlanItem::new, PlanItemResponse::from);
+    public PlanItemService(PlanItemRepository repository, TripAccessService access) {
+        super(repository, access, PlanItem::new, PlanItemResponse::from);
     }
 }

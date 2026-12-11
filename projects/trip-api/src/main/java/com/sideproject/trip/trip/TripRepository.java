@@ -1,10 +1,7 @@
 package com.sideproject.trip.trip;
 
-import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+// 내 여행 목록은 권한 테이블을 거쳐서 읽어요. (access/TripAccessRepository.findMine)
 public interface TripRepository extends JpaRepository<Trip, Long> {
-
-    // 여행 목록: 시작일 빠른 순, 날짜가 없으면 뒤로
-    List<Trip> findAllByOrderByStartAscIdAsc();
 }

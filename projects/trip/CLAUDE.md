@@ -8,6 +8,7 @@
 - 백엔드: **Spring Boot + JPA + PostgreSQL** — `projects/trip-api` (예정). 로그인·권한도 Spring에서 처리.
 - 배포: 프론트 GitHub Pages, 서버 Render, DB Neon (예정)
 - 저장 위치: `.env.local`에 `VITE_API_URL`(예: `http://localhost:8081`)이 있으면 trip-api(DB), 없으면 localStorage(`planner.v1`, GitHub Pages 데모). 화면은 `stores/planner.js` 함수만 쓰고, 서버 호출은 `api/planner.js`에 모은다.
+- 로그인(2026-12-11): 구글 로그인 버튼(GIS) → trip-api가 ID 토큰 검증 → 자체 JWT(30일)를 `Authorization: Bearer`로 보냄. 세션 쿠키는 화면(Pages)과 서버(Render) 주소가 달라 사파리에서 막혀서 쓰지 않음. 권한은 `trip_access`(OWNER/EDITOR/VIEWER), 남의 여행은 404, 보기 전용 수정은 403.
 - 탭 5개: **한눈에(보기 전용, 기본 탭)** | 일정(입력·수정) | 항공·숙소 | 정산 | 준비물. 화면 최대 폭은 프로토타입의 760px 대신 **1080px**(사용자 요청).
 - 사용자는 SI 6년 차 Java 개발자. Vue는 처음이라 JSP/jQuery/Spring과 비교하며 단계별로 설명.
 

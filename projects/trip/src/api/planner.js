@@ -28,17 +28,82 @@ function toServer(doc) {
   return out
 }
 
+// ===== 로그인 출입증(JWT) =====
+// 로그인하면 서버가 준 출입증을 브라우저에 저장해두고, 모든 요청에 붙여 보내요.
+// (세션 쿠키 대신 "Authorization: Bearer 출입증" 헤더. 서버 주소가 달라도 동작해요.)
+const TOKEN_KEY = 'planner.token'
+
+function readToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+let token = readToken()
+let onExpired = () => {}
+
+export const hasToken = () => !!token
+
+export function setToken(value) {
+  token = value || ''
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // 저장 못 해도 이번 화면에서는 로그인 상태로 동작해요.
+  }
+}
+
+// 출입증이 만료됐거나 틀렸을 때(401) 부를 함수 (store가 로그인 화면으로 바꿔요)
+export function whenExpired(fn) {
+  onExpired = fn
+}
+
 // ===== fetch 공통 =====
 
-async function request(method, path, body) {
+// 모든 서버 호출이 여기를 지나가요. 출입증을 붙이고, 401이면 로그인 화면으로 보내요.
+async function send(method, path, body) {
+  const headers = {}
+  if (token) headers.Authorization = `Bearer ${token}`
   // 보낼 값이 있을 때(POST · PUT)만 JSON 본문을 붙여요.
   const options = body
-    ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
-    : { method }
+    ? {
+        method,
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }
+    : { method, headers }
   const res = await fetch(API_URL + path, options)
-  if (!res.ok) throw new Error(`${method} ${path} → ${res.status}`)
+  if (res.status === 401 && token) {
+    setToken('')
+    onExpired()
+  }
+  return res
+}
+
+// 실패하면 서버가 보낸 message(예: "보기 전용 여행이에요.")를 담아서 던져요.
+async function fail(res, fallback) {
+  const data = await res.json().catch(() => ({}))
+  const err = new Error(data.message || `${fallback} (${res.status})`)
+  err.status = res.status
+  throw err
+}
+
+async function request(method, path, body) {
+  const res = await send(method, path, body)
+  if (!res.ok) await fail(res, `${method} ${path}`)
   return res.status === 204 ? null : res.json()
 }
+
+// ===== 로그인 =====
+
+// 구글 로그인 버튼이 준 증명서(credential) → { token, user }
+export const loginWithGoogle = (credential) => request('POST', '/api/auth/google', { credential })
+
+// 저장해둔 출입증이 아직 유효한지 확인하고 내 정보를 받아요.
+export const fetchMe = () => request('GET', '/api/auth/me')
 
 // ===== 여행 =====
 
@@ -74,14 +139,12 @@ export const deleteDoc = (col, tripId, id) => request('DELETE', `/api/trips/${tr
 // ===== 항공편 스케줄 조회 (편명 + 날짜) =====
 // 서버가 외부 API(AeroDataBox)를 대신 불러줘요. 못 찾으면 null
 export async function lookupFlight(no, date) {
-  const res = await fetch(
-    `${API_URL}/api/flight-lookup?no=${encodeURIComponent(no)}&date=${encodeURIComponent(date)}`,
+  const res = await send(
+    'GET',
+    `/api/flight-lookup?no=${encodeURIComponent(no)}&date=${encodeURIComponent(date)}`,
   )
   if (res.status === 404) return null
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.message || `조회 실패 (${res.status})`)
-  }
+  if (!res.ok) await fail(res, '조회 실패')
   return res.json()
 }
 
@@ -90,25 +153,17 @@ export async function lookupFlight(no, date) {
 export async function searchPlaces(q, type) {
   const params = new URLSearchParams({ q })
   if (type) params.set('type', type)
-  const res = await fetch(`${API_URL}/api/place-search?${params}`)
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.message || `검색 실패 (${res.status})`)
-  }
+  const res = await send('GET', `/api/place-search?${params}`)
+  if (!res.ok) await fail(res, '검색 실패')
   return res.json()
 }
 
 // ===== 구간별 이동 경로 =====
 // 순서대로 이을 지점 [{ lat, lng }] → 구간마다 { mode, minutes, meters, polyline }
 export async function routeLegs(points) {
-  const res = await fetch(`${API_URL}/api/route-legs`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ points: points.map(({ lat, lng }) => ({ lat, lng })) }),
+  const res = await send('POST', '/api/route-legs', {
+    points: points.map(({ lat, lng }) => ({ lat, lng })),
   })
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.message || `경로 조회 실패 (${res.status})`)
-  }
+  if (!res.ok) await fail(res, '경로 조회 실패')
   return res.json()
 }

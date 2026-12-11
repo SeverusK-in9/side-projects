@@ -18,6 +18,7 @@ import { curOf } from '@/utils/money.js'
 import { todayStr, tripDays } from '@/utils/date.js'
 import EditSheet from '@/components/EditSheet.vue'
 import TripListSheet from '@/components/TripListSheet.vue'
+import LoginCard from '@/components/LoginCard.vue'
 
 const props = defineProps({
   id: { type: String, default: null }, // 주소의 :id (시작 화면에서는 없음)
@@ -29,7 +30,17 @@ const router = useRouter()
 
 const trip = computed(() => (props.id ? store.getTrip(props.id) : null))
 // 여행이 없을 때 헤더에 보여줄 빈 여행
-const shownTrip = computed(() => trip.value || { ...BLANK_TRIP, title: '첫 여행을 만들어보세요' })
+const shownTrip = computed(
+  () =>
+    trip.value || {
+      ...BLANK_TRIP,
+      title: store.needLogin
+        ? '나의 여행 플래너'
+        : store.connected
+          ? '첫 여행을 만들어보세요'
+          : '불러오는 중…',
+    },
+)
 
 // 여행에 딸린 목록들
 const listOf = (col) => computed(() => (trip.value ? store.listOf(col, trip.value.id) : []))
@@ -64,9 +75,17 @@ const fx = computed(() => {
 })
 
 // 없는 여행 주소로 들어오면(삭제된 여행 등) 첫 화면으로 보내요.
+// (서버에 연결되기 전에는 목록이 비어 있을 뿐이라 기다려요.)
 watchEffect(() => {
-  if (props.id && !trip.value) router.replace('/')
+  if (store.connected && props.id && !trip.value) router.replace('/')
 })
+// 연결이 늦게 됐는데 시작 화면에 있으면, 원래 보던 여행으로 보내요.
+watch(
+  () => store.connected,
+  (ok) => {
+    if (ok && !props.id && store.defaultTripId()) router.replace('/')
+  },
+)
 
 // 지금 보고 있는 날짜(Day 칩). 여행을 바꾸면 처음으로 돌아가요.
 const day = ref(null)
@@ -75,8 +94,13 @@ watch(
   (id) => {
     day.value = null
     if (trip.value) store.rememberTrip(id)
-    store.loadTrip(id) // 서버 모드: 이 여행의 항공편 · 일정 등을 받아와요. (이미 받았으면 건너뜀)
   },
+  { immediate: true },
+)
+// 서버 모드: 이 여행의 항공편 · 일정 등을 받아와요. (이미 받았으면 건너뜀, 연결되면 다시 시도)
+watch(
+  () => [props.id, store.connected],
+  ([id, ok]) => ok && store.loadTrip(id),
   { immediate: true },
 )
 
@@ -188,6 +212,11 @@ function pickTrip(id) {
   router.push({ name: 'trip', params: { id } })
 }
 
+function onLogout() {
+  listOpen.value = false
+  store.logout()
+}
+
 // ===== 일행 =====
 const addMember = (name) =>
   quiet(store.updateTrip(trip.value.id, { members: [...(trip.value.members || []), name] }))
@@ -234,8 +263,14 @@ async function copyText() {
   <main class="wrap">
     <p v-if="store.error" class="err" role="alert">{{ store.error }}</p>
 
+    <!-- 서버 모드에서 로그인 전 -->
+    <LoginCard v-if="store.needLogin" />
+
+    <!-- 서버에 연결하는 중 (위 안내 문구만 보여줘요) -->
+    <template v-else-if="!store.connected"></template>
+
     <!-- 여행이 하나도 없을 때 -->
-    <template v-if="!trip">
+    <template v-else-if="!trip">
       <p class="empty">아직 여행이 없어요. 첫 여행을 만들어보세요!</p>
       <button type="button" class="add" @click="openNew('newtrip')">+ 새 여행 만들기</button>
     </template>
@@ -312,6 +347,8 @@ async function copyText() {
     v-if="listOpen"
     :trips="store.data.trips"
     :current-id="trip?.id"
+    :user="store.user"
+    @logout="onLogout"
     @pick="pickTrip"
     @create="openNew('newtrip')"
     @close="listOpen = false"

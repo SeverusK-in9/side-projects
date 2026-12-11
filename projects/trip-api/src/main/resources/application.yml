@@ -45,3 +45,11 @@ app:
   # 장소(숙소) 검색 (Google Places API (New)). 키는 .env의 GOOGLE_MAPS_KEY (비어 있으면 검색만 꺼져요)
   google:
     key: ${GOOGLE_MAPS_KEY:}
+
+  # 로그인 (auth/AuthProperties.java)
+  # - google-client-id: 구글 로그인 버튼의 클라이언트 ID (구글이 준 ID 토큰이 우리 앱용인지 확인할 때 써요)
+  # - jwt-secret: 우리 서비스 출입증(JWT)에 서명하는 비밀 값. 32자 이상. 바뀌면 모두 다시 로그인해야 해요.
+  auth:
+    google-client-id: ${GOOGLE_CLIENT_ID:}
+    jwt-secret: ${JWT_SECRET:}
+    token-days: 30
