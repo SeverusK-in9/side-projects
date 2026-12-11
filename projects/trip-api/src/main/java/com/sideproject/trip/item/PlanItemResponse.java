@@ -9,7 +9,7 @@ public record PlanItemResponse(
         Long id, Long trip, LocalDate date, @JsonFormat(pattern = HM) LocalTime time,
         @JsonFormat(pattern = HM) LocalTime endT, String title, String cat,
         String meet, String op, String conf, String course, BigDecimal cost, String memo,
-        String addr, String placeId, Double lat, Double lng) {
+        String link, String addr, String placeId, Double lat, Double lng) {
 
     static final String HM = "HH:mm"; // 시각 형식 "08:00"
 
@@ -17,6 +17,6 @@ public record PlanItemResponse(
         return new PlanItemResponse(i.getId(), i.getTrip().getId(), i.getItemDate(), i.getStartTime(),
                 i.getEndTime(), i.getTitle(), i.getCategory(), i.getMeetPlace(), i.getOperator(),
                 i.getConfirmNo(), i.getCourse(), i.getCost(), i.getMemo(),
-                i.getAddress(), i.getPlaceId(), i.getLat(), i.getLng());
+                i.getLink(), i.getAddress(), i.getPlaceId(), i.getLat(), i.getLng());
     }
 }

@@ -3,7 +3,7 @@
 import { computed, inject, ref, watch } from 'vue'
 import { md, tripDays } from '@/utils/date.js'
 import { curOf, n0, wonText } from '@/utils/money.js'
-import { PIN_LABEL, buildDayRows, routeLink, stops } from '@/utils/plan.js'
+import { PIN_LABEL, buildDayRows, routeLink, safeLink, stops } from '@/utils/plan.js'
 import { MAPS_KEY, MODE_ICON, buildMapPoints, flightAirport, minText } from '@/utils/maps.js'
 import { API_URL, routeLegs } from '@/api/planner.js'
 import { useTransferStore } from '@/stores/transfer.js'
@@ -201,6 +201,15 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
             <span>
               <span class="tag" :class="r.it.cat">{{ r.it.cat }}</span
               >{{ r.it.title }}
+              <a
+                v-if="safeLink(r.it.link)"
+                class="lk"
+                :href="safeLink(r.it.link)"
+                target="_blank"
+                rel="noopener"
+                :aria-label="`${r.it.title} 링크 열기`"
+                >🔗</a
+              >
               <small v-if="r.it.cat === '투어' && stops(r.it).length">{{
                 stops(r.it).join(' → ')
               }}</small>
@@ -279,6 +288,10 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
 }
 .mapb[aria-expanded='true'] {
   border-color: var(--ind);
+}
+.lk {
+  margin-left: 4px;
+  text-decoration: none;
 }
 .map-note {
   margin: 8px 0 0;

@@ -77,6 +77,7 @@ export const FORMS = {
         tour: true,
       },
       { key: 'cost', label: '비용 (현지 통화)', type: 'number' },
+      { key: 'link', label: '링크 (예약 · 상품 페이지 주소)', type: 'url' },
       { key: 'memo', label: '메모', type: 'area' },
     ],
   },

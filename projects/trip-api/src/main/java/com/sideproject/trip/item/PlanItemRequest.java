@@ -1,6 +1,7 @@
 package com.sideproject.trip.item;
 
 import com.sideproject.trip.common.TripChildForm;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -20,6 +21,9 @@ public record PlanItemRequest(
         @Size(max = 1000) String course,
         @PositiveOrZero BigDecimal cost,
         @Size(max = 1000) String memo,
+        // javascript: 같은 주소로 위험한 링크를 만들 수 없게 http(s)만 받아요.
+        @Size(max = 1000) @Pattern(regexp = "^https?://\\S+$", message = "링크는 http:// 또는 https://로 시작해야 해요")
+        String link,
         @Size(max = 300) String addr,
         @Size(max = 300) String placeId,
         Double lat,
@@ -38,6 +42,7 @@ public record PlanItemRequest(
         i.setCourse(course);
         i.setCost(cost);
         i.setMemo(memo);
+        i.setLink(link == null ? null : link.trim());
         i.setAddress(addr);
         i.setPlaceId(placeId);
         i.setLat(lat);

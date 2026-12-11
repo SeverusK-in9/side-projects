@@ -9,6 +9,7 @@ import {
   buildDayRows,
   courseSteps,
   mapSearchUrl,
+  safeLink,
   stops,
   tourMeta,
 } from '@/utils/plan.js'
@@ -143,6 +144,13 @@ const allTotal = computed(() => props.items.reduce((s, x) => s + (+x.cost || 0),
               <p v-if="r.it.memo">{{ r.it.memo }}</p>
               <div class="acts">
                 <span v-if="+r.it.cost" class="yen">{{ sym }}{{ n0(r.it.cost) }}</span>
+                <a
+                  v-if="safeLink(r.it.link)"
+                  :href="safeLink(r.it.link)"
+                  target="_blank"
+                  rel="noopener"
+                  >링크</a
+                >
                 <a
                   :href="
                     mapSearchUrl(

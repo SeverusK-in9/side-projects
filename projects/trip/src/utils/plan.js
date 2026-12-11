@@ -62,6 +62,12 @@ export function tourMeta(it) {
     .join(' · ')
 }
 
+// 일정 링크: http(s)로 시작할 때만 링크로 써요. (javascript: 같은 주소는 무시 · 서버도 막아요)
+export function safeLink(url) {
+  const u = String(url || '').trim()
+  return /^https?:\/\/\S+$/i.test(u) ? u : ''
+}
+
 export const byTime = (a, b) => (a.time || '99').localeCompare(b.time || '99')
 
 // ===== 출국 날 시각 계산 =====
