@@ -1,6 +1,7 @@
 // 일정 탭 계산: 하루치 일정 줄 만들기(항공편 + 일정 + 숙소 고정 일정), 동선 링크, 텍스트 복사
 import { md, tripDays } from './date.js'
 import { HOME_AIRPORTS } from './cities.js'
+import { MODE_ICON } from './maps.js'
 import { n0 } from './money.js'
 import { round10, settle } from './settle.js'
 
@@ -24,8 +25,9 @@ export function tourMeta(it) {
 export const byTime = (a, b) => (a.time || '99').localeCompare(b.time || '99')
 
 // ===== 출국 날 시각 계산 =====
-// 공항에는 국제선 2시간 · 국내선 1시간 전에 도착하고, 숙소에서 공항까지는 1시간으로 잡아요.
-// (나중에 지도 작업 때 실제 이동 시간으로 바꿀 수 있어요)
+// 공항에는 국제선 2시간 · 국내선 1시간 전에 도착해요.
+// 숙소에서 공항까지는 실제 이동 시간(Routes API, stores/transfer.js)을 10분 단위로 올려서 쓰고,
+// 아직 모르면(숙소 좌표 없음 · 조회 전 · 브라우저 저장 모드) 1시간으로 잡아요.
 export const TO_AIRPORT_MIN = 60
 const DOMESTIC = new Set(HOME_AIRPORTS.map((a) => a.code))
 export const airportLeadMin = (f) => (DOMESTIC.has(f.from) && DOMESTIC.has(f.to) ? 60 : 120)
@@ -43,16 +45,34 @@ const fromMin = (m) =>
  * - 일정: 시간 없는 일정은 '98:00'으로 정렬해서 뒤쪽에
  * - 숙소 고정 일정(pin): 체크아웃 00:00 / 숙소에서 출발 00:01 / 체크인(도착 편 도착 시각 뒤) / 숙소로 복귀 99:99
  */
-export function buildDayRows(day, trip, flights, hotels, items) {
+// 그날 출국(여행지에서 떠나는) 편 중 가장 이른 것 → 공항 도착 시각을 계산해요.
+function departureOf(day, trip, flights) {
+  return flights
+    .filter((f) => f.date === day && f.dep && (f.from === trip.airport || f.dir === '오는 편'))
+    .sort((a, b) => a.dep.localeCompare(b.dep))[0]
+}
+
+/**
+ * 이동 시간을 알아야 하는 [숙소, 공항 코드] 목록: 체크아웃 날에 출국편이 있는 숙소
+ * (화면이 미리 stores/transfer.js의 ensureTransfer로 조회해 둬요.)
+ */
+export function checkoutTransfers(trip, flights, hotels) {
+  return hotels
+    .filter((ho) => ho.out)
+    .map((ho) => [ho, departureOf(ho.out, trip, flights)?.from])
+    .filter(([, code]) => code)
+}
+
+/**
+ * transferOf(숙소, 공항 코드) → { mode, minutes } 또는 null : 숙소→공항 실제 이동 시간 (없으면 1시간)
+ */
+export function buildDayRows(day, trip, flights, hotels, items, transferOf = () => null) {
   const fls = flights.filter((f) => f.date === day)
   const arrF = fls
     .filter((f) => f.to === trip.airport || f.dir === '가는 편')
     .sort((a, b) => (b.dep || '').localeCompare(a.dep || ''))[0]
 
-  // 그날 출국(여행지에서 떠나는) 편 중 가장 이른 것 → 공항 도착 시각을 계산해요.
-  const depF = fls
-    .filter((f) => f.dep && (f.from === trip.airport || f.dir === '오는 편'))
-    .sort((a, b) => a.dep.localeCompare(b.dep))[0]
+  const depF = departureOf(day, trip, flights)
   const atAirport = depF ? toMin(depF.dep) - airportLeadMin(depF) : null
   const airportRow =
     depF && atAirport >= 0
@@ -68,7 +88,7 @@ export function buildDayRows(day, trip, flights, hotels, items) {
   const pins = []
   for (const ho of hotels) {
     if (!ho.in || !ho.out) continue
-    if (day === ho.out) pins.push(checkoutPin(ho, atAirport))
+    if (day === ho.out) pins.push(checkoutPin(ho, atAirport, depF && transferOf(ho, depF.from)))
     if (ho.in < day && day < ho.out) pins.push({ pin: ho, kind: 'go', time: '00:01', show: '' })
     if (day === ho.in)
       pins.push({
@@ -93,20 +113,25 @@ export function buildDayRows(day, trip, flights, hotels, items) {
 /**
  * 체크아웃 줄
  * - 출국편이 없거나 시간이 넉넉하면: 체크아웃 마감 시각을 맨 위에 보여줘요.
- * - 마감 시각까지 있으면 비행기를 놓치는 날: 공항 도착 1시간 전으로 당겨서 보여주고 이유를 같이 적어요.
+ * - 마감 시각까지 있으면 비행기를 놓치는 날: "공항 도착 - 이동 시간"으로 당겨서 보여주고 이유를 같이 적어요.
+ *   이동 시간은 실제 값(10분 단위로 올림)이 있으면 그걸, 없으면 1시간
  */
-function checkoutPin(ho, atAirport) {
+function checkoutPin(ho, atAirport, transfer) {
   const pin = { pin: ho, kind: 'out', time: '00:00', show: ho.coutT || '' }
-  const leaveBy = atAirport == null ? null : atAirport - TO_AIRPORT_MIN
+  const move = transfer?.minutes ? Math.ceil(transfer.minutes / 10) * 10 : TO_AIRPORT_MIN
+  const leaveBy = atAirport == null ? null : atAirport - move
   if (leaveBy == null || leaveBy < 0) return pin
   const deadline = toMin(ho.coutT)
   if (deadline != null && deadline <= leaveBy) return pin // 마감 전에 나가도 충분해요.
   const t = fromMin(leaveBy)
+  const why = transfer?.minutes
+    ? `공항까지 ${MODE_ICON[transfer.mode] || ''} 약 ${move}분`.replace('  ', ' ')
+    : '출국 시각 기준'
   return {
     ...pin,
     time: t,
     show: t,
-    note: ho.coutT ? `체크아웃 마감 ${ho.coutT} · 출국 시각 기준` : '출국 시각 기준',
+    note: ho.coutT ? `체크아웃 마감 ${ho.coutT} · ${why}` : why,
   }
 }
 

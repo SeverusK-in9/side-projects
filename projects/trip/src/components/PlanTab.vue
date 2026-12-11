@@ -11,6 +11,7 @@ import {
   stops,
   tourMeta,
 } from '@/utils/plan.js'
+import { useTransferStore } from '@/stores/transfer.js'
 
 const props = defineProps({
   trip: { type: Object, required: true },
@@ -23,6 +24,8 @@ const emit = defineEmits(['update:day', 'add', 'edit'])
 
 // 보기 전용이면 고치는 버튼을 숨겨요. (PlannerView가 provide한 값, 서버도 403으로 막아요)
 const canEdit = inject('canEdit', ref(true))
+// 숙소→공항 실제 이동 시간 (출국 날 체크아웃 시각 계산에 써요)
+const transfer = useTransferStore()
 
 const days = computed(() => tripDays(props.trip.start, props.trip.end))
 // 고른 날이 여행 기간 밖이면(여행 날짜를 바꾼 경우 등) 첫날을 보여줘요.
@@ -30,7 +33,14 @@ const current = computed(() => (days.value.includes(props.day) ? props.day : day
 
 const rows = computed(() =>
   current.value
-    ? buildDayRows(current.value, props.trip, props.flights, props.hotels, props.items)
+    ? buildDayRows(
+        current.value,
+        props.trip,
+        props.flights,
+        props.hotels,
+        props.items,
+        transfer.transferOf,
+      )
     : [],
 )
 

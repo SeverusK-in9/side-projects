@@ -5,8 +5,8 @@ import { md, tripDays } from '@/utils/date.js'
 import { curOf, n0, wonText } from '@/utils/money.js'
 import { PIN_LABEL, buildDayRows, routeLink, stops } from '@/utils/plan.js'
 import { MAPS_KEY, MODE_ICON, buildMapPoints, flightAirport, minText } from '@/utils/maps.js'
-import { API_URL, routeLegs, searchPlaces } from '@/api/planner.js'
-import { airportName } from '@/utils/cities.js'
+import { API_URL, routeLegs } from '@/api/planner.js'
+import { useTransferStore } from '@/stores/transfer.js'
 import TripMap from './TripMap.vue'
 
 const props = defineProps({
@@ -25,7 +25,14 @@ const sym = computed(() => curOf(props.trip.cur).sym)
 // 날짜마다 { date, rows, total } 를 미리 계산해요. 일정 탭과 같은 계산(buildDayRows)을 그대로 써요.
 const days = computed(() =>
   tripDays(props.trip.start, props.trip.end).map((date, i) => {
-    const rows = buildDayRows(date, props.trip, props.flights, props.hotels, props.items)
+    const rows = buildDayRows(
+      date,
+      props.trip,
+      props.flights,
+      props.hotels,
+      props.items,
+      transfer.transferOf,
+    )
     return {
       date,
       no: i + 1,
@@ -40,39 +47,21 @@ const days = computed(() =>
 // 한 번에 한 날짜만 펼쳐요. (지도를 여러 개 띄우면 무겁고 무료 사용량도 빨리 줄어요)
 const openMap = ref(null) // 펼친 날짜 (없으면 null)
 const toggleMap = (date) => (openMap.value = openMap.value === date ? null : date)
-// 공항 좌표: 처음 한 번만 장소 검색으로 찾고 이 브라우저에 기억해요. { FUK: { lat, lng } }
-const AIRPORT_KEY = 'planner.airports'
-const airportCoords = ref(JSON.parse(localStorage.getItem(AIRPORT_KEY) || '{}'))
-const finding = new Set() // 지금 찾고 있는 공항 (같은 공항을 동시에 두 번 찾지 않게)
-async function findAirport(code) {
-  if (!API_URL || airportCoords.value[code] || finding.has(code)) return
-  finding.add(code)
-  try {
-    const name = airportName(code)
-    const [hit] = await searchPlaces(name ? `${name} 공항 ${code}` : `${code} airport`, 'airport')
-    if (hit?.lat != null) {
-      airportCoords.value = { ...airportCoords.value, [code]: { lat: hit.lat, lng: hit.lng } }
-      localStorage.setItem(AIRPORT_KEY, JSON.stringify(airportCoords.value))
-    }
-  } catch {
-    // 못 찾으면 공항 핀만 빠져요.
-  } finally {
-    finding.delete(code)
-  }
-}
+// 공항 좌표: 처음 한 번만 장소 검색으로 찾고 이 브라우저에 기억해요. (stores/transfer.js)
+const transfer = useTransferStore()
 
 const openDay = computed(() => days.value.find((x) => x.date === openMap.value) || null)
 // 펼친 날에 항공편이 있으면 그 공항 좌표를 찾아둬요.
 watch(openDay, (d) => {
   for (const r of d?.rows || []) {
     const code = r.fl && flightAirport(r.fl, props.trip)
-    if (code) findAirport(code)
+    if (code) transfer.findAirport(code)
   }
 })
 
 const mapPoints = computed(() =>
   openDay.value
-    ? buildMapPoints(openDay.value.rows, props.trip, (code) => airportCoords.value[code])
+    ? buildMapPoints(openDay.value.rows, props.trip, (code) => transfer.airports[code])
     : null,
 )
 

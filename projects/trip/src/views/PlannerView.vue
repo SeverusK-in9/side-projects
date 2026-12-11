@@ -6,7 +6,8 @@ import { computed, provide, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import { BLANK_TRIP, usePlannerStore } from '@/stores/planner.js'
 import { useFxStore } from '@/stores/fx.js'
-import { buildShareText } from '@/utils/plan.js'
+import { buildShareText, checkoutTransfers } from '@/utils/plan.js'
+import { useTransferStore } from '@/stores/transfer.js'
 import TripHeader from '@/components/TripHeader.vue'
 import TabBar from '@/components/TabBar.vue'
 import OverviewTab from '@/components/OverviewTab.vue'
@@ -56,6 +57,15 @@ const hotels = listOf('hotels')
 const items = listOf('items')
 const checks = listOf('check')
 const expenses = listOf('expenses')
+
+// 출국 날 체크아웃 시각을 실제 이동 시간으로 계산하려고, 숙소→공항 시간을 미리 조회해 둬요.
+// (한 번 조회하면 브라우저에 기억해서 다시 부르지 않아요. 숙소 좌표가 없으면 기본 1시간)
+const transfer = useTransferStore()
+watchEffect(() => {
+  if (!trip.value) return
+  for (const [ho, code] of checkoutTransfers(trip.value, flights.value, hotels.value))
+    transfer.ensureTransfer(ho, code)
+})
 
 // ===== 환율 =====
 // 여행 정보에 환율을 넣었으면 그 고정 환율, 비워두면 자동으로 받아온 최신 환율을 써요.
